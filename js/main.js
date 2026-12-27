@@ -29,11 +29,11 @@ const asked = isFinite(askedLat) && isFinite(askedLon) && Math.abs(askedLat) <= 
   ? { name: (params.get('name') || 'Here').slice(0, 60), country: (params.get('country') || '').slice(0, 60), latitude: askedLat, longitude: askedLon }
   : QUICK.find(q => q.name.toLowerCase() === (params.get('city') || '').toLowerCase());
 const savedPlace=recall();
-if(asked || embedded || params.has('city'))loadPlace(asked||QUICK[0]);
+if(asked || (embedded && !wallpaper) || params.has('city'))loadPlace(asked||QUICK[0]);
 else if(savedPlace?.name && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude))loadPlace(savedPlace);
 else autoCity();
 setInterval(() => {
-  if(!weatherRequest&&!retries&&WX.place&&Date.now()-WX.fetchedAt>10*60e3)loadPlace(WX.place);
+  if(!recording&&!weatherRequest&&!retries&&WX.place&&Date.now()-WX.fetchedAt>10*60e3)loadPlace(WX.place);
   renderReadout();
 },30000);
 let last = performance.now();
@@ -41,7 +41,6 @@ function frame(now) {
   if (now-last < (STILL && !recording ? 100 : 32)) return requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
-  updateSun();
   ease1(dt);
   updateLife(dt);
   updateAudio();
