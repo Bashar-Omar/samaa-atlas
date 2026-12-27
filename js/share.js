@@ -177,3 +177,54 @@ videoButton.addEventListener('click', async () => {
   tick();
 });
 // links: a quick city by name, any other place by its coordinates
+function placeQuery(params) {
+  const p = WX.place;
+  if (!p) return;
+  if (QUICK.some(q => q.name === p.name && q.latitude === p.latitude)) params.set('city', p.name);
+  else { params.set('name', p.name); params.set('lat', p.latitude.toFixed(4)); params.set('lon', p.longitude.toFixed(4)); if (p.country) params.set('country', p.country); }
+}
+const pageUrl = () => location.origin + location.pathname;
+async function copy(text, button, note) {
+  try { await navigator.clipboard.writeText(text); }
+  catch {
+    const t = document.createElement('textarea');
+    t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+  }
+  flashDone(button, note);
+}
+document.getElementById('get-embed').addEventListener('click', e => {
+  const q = new URLSearchParams();
+  placeQuery(q);
+  q.set('format', format); q.set('embed', '1');
+  const [w, h] = FORMATS[format].size, name = WX.place ? WX.place.name : 'city';
+  const code = '<iframe src="' + pageUrl() + '?' + q + '" title="Samaa Atlas: ' + name.replace(/"/g, '') + '" loading="lazy" style="width:100%;max-width:' + (w > h ? 960 : 540) + 'px;aspect-ratio:' + w + '/' + h + ';border:0"></iframe>';
+  copy(code, e.currentTarget, 'Copied');
+});
+const TIME_NAMES = Object.fromEntries(Object.entries(LAB_TIMES).filter(([, v]) => v).map(([k, v]) => [v, k]));
+document.getElementById('get-link').addEventListener('click', e => {
+  const q = new URLSearchParams();
+  placeQuery(q);
+  if (format !== 'poster') q.set('format', format);
+  if (WX.lab) q.set('w', WX.lab);
+  if (WX.labTime) q.set('t', TIME_NAMES[WX.labTime]);
+  copy(pageUrl() + '?' + q, e.currentTarget, 'Copied');
+});
+
+// the dock: one sheet open at a time; a click outside or Escape closes it
+function closeSheets() {
+  document.querySelectorAll('.sheet').forEach(s => { s.hidden = true; });
+  document.querySelectorAll('#dock [data-sheet]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+document.querySelectorAll('#dock [data-sheet]').forEach(button => button.addEventListener('click', () => {
+  const sheet = document.getElementById('sheet-' + button.dataset.sheet), open = sheet.hidden;
+  closeSheets();
+  if (!open) return;
+  sheet.hidden = false;
+  button.setAttribute('aria-expanded', 'true');
+  // the sheet opens above its own button, kept inside the dock
+  if (button.dataset.sheet !== 'share' && innerWidth > 600) sheet.style.left = Math.max(0, Math.min(button.offsetLeft, button.parentElement.clientWidth - sheet.offsetWidth)) + 'px';
+  if (button.dataset.sheet === 'city') nodes.q.focus();
+}));
+addEventListener('pointerdown', e => { if (!e.target.closest('#dock')) closeSheets(); });
+addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
