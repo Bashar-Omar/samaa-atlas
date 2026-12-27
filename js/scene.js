@@ -56,6 +56,7 @@ function km(place, [lat, lon]) {
 // a searched place gets a city's scene when it lies within reach of that city
 function cityFor(place) {
   let best = 'generic', bestKm = 60;
+  if(place?.countryCode==='EG' && ['Giza','الجيزة'].includes(place.name) && km(place,[29.9792,31.1342])<22)return 'giza';
   if (place) for (const [id, s] of Object.entries(CITY_STYLES)) {
     if (!s.at) continue;
     const d = km(place, s.at);

@@ -58,7 +58,7 @@ async function autoCity(manual=false,suggestOnly=false){
     if(res.status!==200)throw Error('unknown');
     const geo=await res.json();
     if(!geo.name||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude))throw Error('invalid');
-    const place=places.identify(geo);
+    const place=places.identify(geo,true);
     places.setHome(place);
     if(suggestOnly||requestId!==ticket)return;
     if(manual){builder.exit();WX.lab=WX.labTime=null;closeSheets();}

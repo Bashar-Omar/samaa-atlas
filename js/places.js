@@ -47,13 +47,15 @@ const places=(()=>{
   const featured=['Paris','Jerusalem','Makkah','Tokyo','London','New York'];
   const find=name=>all.find(p=>p.name.toLowerCase()===String(name).toLowerCase()||cityNames[p.name]===name);
   let home;
-  function identify(geo){
+  function identify(geo,network=false){
     const label=geo.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const nearby=all.filter(p=>(!geo.countryCode||geo.countryCode===p.countryCode)&&km(geo,[p.latitude,p.longitude])<35);
     const exact=nearby.find(p=>[p.name.toLowerCase(),cityNames[p.name]].includes(label) || p.name==='Makkah'&&label==='mecca');
     if(exact)return exact;
+    // An ISP can locate Cairo traffic at a suburb. Keep explicit Giza and search choices intact.
+    if(network&&geo.countryCode==='EG'&&km(geo,[30.0444,31.2357])<=18)return find('Cairo');
     const closest=nearby.sort((a,b)=>km(geo,[a.latitude,a.longitude])-km(geo,[b.latitude,b.longitude]))[0];
-    const country=countriesByCode[geo.countryCode] || (/^[A-Z]{2}$/.test(geo.countryCode)?regions.of(geo.countryCode):'');
+    const country=countriesByCode[geo.countryCode] || geo.country || (/^[A-Z]{2}$/.test(geo.countryCode)?regions.of(geo.countryCode):'');
     return closest&&km(geo,[closest.latitude,closest.longitude])<4 ? closest : {...geo,country};
   }
   function button(p,feature=false){
@@ -73,7 +75,11 @@ const places=(()=>{
     const fallback=WX.place?.countryCode||find(WX.place?.name)?.countryCode;
     const code=home?.countryCode||fallback;
     const list=all.filter(p=>p.countryCode===code);
-    if(home&&!list.some(p=>p.name===home.name))list.unshift(home);
+    if(home){
+      const current=list.findIndex(p=>p.name===home.name);
+      if(current!==-1)list.splice(current,1);
+      list.unshift(home);
+    }
     byId('local-group').hidden=!list.length;
     const country=code==='PS'?tr('Palestine','فلسطين'):code&&/^[A-Z]{2}$/.test(code)?regions.of(code):'';
     byId('local-title').textContent=tr('In ','مدن في ')+(country||tr('your country','بلدك'));
