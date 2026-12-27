@@ -45,11 +45,12 @@ function renderDays(){
       const b=document.createElement('button');
       const icon=document.createElement('strong'), temps=document.createElement('small');
       const code=daily.weather_code[i];
-      icon.textContent=code>=95?'ϟ':code>=71&&code<=77||code>=85?'❄︎':code>=51?'☂︎':code>=45?'≋':code>=2?'☁︎':'☀︎';
+      icon.textContent=code>=95?'ϟ':(code>=71&&code<=77)||code>=85?'❄︎':code>=51?'☂︎':code>=45?'≋':code>=2?'☁︎':'☀︎';
       b.title=conditions(code);
       temps.textContent=Math.round(daily.temperature_2m_max[i])+'° / '+Math.round(daily.temperature_2m_min[i])+'°';
       temps.dir='ltr';
       b.append(i?dateLabel(date,true):tr('Today','اليوم'),icon,temps);
+      b.setAttribute('aria-label',[i?dateLabel(date):tr('Today','اليوم'),b.title,temps.textContent].join(' · '));
       b.onclick=()=>{const times=timeline.days[i];timeline.select(times.find(t=>t.slice(11,13)===pad(+slider.value))||times[0]);};
       return b;
     }));
