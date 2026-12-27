@@ -188,7 +188,7 @@ function drawLeaves(t) {
   for (const leaf of leaves) {
     const reach = clamp((leaf.z - 2.5) / 3, .3, 1);
     const swayX = (Math.sin(t * .9 + leaf.x * .5 + leaf.z * .7) + .55 * Math.sin(t * 2.3 + leaf.k * 1.7)) * reach;
-    const dx = Math.round(swayX * .9), dy = Math.round(Math.sin(t * 1.3 + leaf.y + leaf.k) * reach * .45);
+    const dx = Math.round(swayX * clamp(.4+V.wind*.19,.5,3) + V.windX*reach*Math.min(V.wind*.14,2)), dy = Math.round(Math.sin(t * 1.3 + leaf.y + leaf.k) * reach * .45);
     const px = leaf.pixels;
     for (let n = 0; n < px.length; n += 4) {
       const ix = px[n] + dx, iy = px[n + 1] + dy;
