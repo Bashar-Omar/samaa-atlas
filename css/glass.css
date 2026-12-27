@@ -83,3 +83,9 @@ html[lang=ar] #poster #grid dd{margin-top:calc(1 * var(--u))}
 html[lang=ar] #sheet-format label{margin-block:6px}
 html[lang=ar] #dock-city{max-width:26vw}
 @media(max-width:800px){html[lang=ar] #dock button{font-size:12px}html[lang=ar] #dock-city{max-width:50vw}}
+#term-preview{display:block;width:100%;height:auto;background:#0b1829;border-radius:14px;margin:12px auto;box-shadow:0 0 0 1px #ffffff24;image-rendering:pixelated}
+#term-status:empty{display:none}
+#term-sizes{margin-top:8px}
+#sheet-terminal details{margin:12px 0}
+#sheet-terminal summary,#term-open{cursor:pointer;color:#cff2ed;font-size:14px}
+#term-code{white-space:pre-wrap;max-height:150px;overflow:auto;user-select:text}

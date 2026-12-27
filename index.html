@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Samaa Atlas</title>
-<meta name="description" content="Illustrated weather postcards from cities around the world.">
+<meta name="description" content="Explore 22 animated pixel-art cities with live weather, a seven-day forecast and a city builder in English and Arabic.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Samaa Atlas">
-<meta property="og:description" content="Illustrated weather postcards from cities around the world.">
-<meta property="og:image" content="./og.png">
+<meta property="og:description" content="Explore 22 animated pixel-art cities with live weather, a seven-day forecast and a city builder in English and Arabic.">
+<meta property="og:image" content="https://samaa-atlas.vercel.app/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -118,12 +118,15 @@
 </section>
 <section class="sheet" role="dialog" id="sheet-terminal" aria-labelledby="title-terminal" hidden>
   <header><h2 id="title-terminal" data-ar="التيرمنال">Terminal</h2><button class="close" data-label="Close|إغلاق">×</button></header>
-  <p data-ar="انسخ الأمر لعرض الطقس المباشر والساعة المحلية والتوقعات برسمة نصية.">Copy a command for a live weather snapshot, local time and forecast in ASCII.</p>
+  <canvas id="term-preview" width="624" height="352" aria-hidden="true"></canvas>
+  <p id="term-status" role="status"></p>
   <div class="chips" id="platforms" dir="ltr"></div>
-  <code id="term-code" dir="ltr"></code>
-  <button class="opt" id="term-copy"><b data-ar="نسخ الأمر">Copy command</b><span>⧉</span></button>
-  <a id="term-open" class="opt" target="_blank" rel="noopener" data-ar="معاينة الرسمة النصية">Preview ASCII postcard</a>
-  <p data-ar="يظهر الطقس الحالي عند تشغيل الأمر. المدن خارج الأطلس تستخدم رسمة عامة.">Run again to refresh. Places outside the atlas use a shared illustration.</p>
+  <div class="chips" id="term-sizes" dir="ltr"></div>
+  <button class="opt" id="term-copy"><b data-ar="نسخ أمر التشغيل">Copy live command</b><span>⧉</span></button>
+  <details><summary data-ar="عرض الأمر">Inspect command</summary><code id="term-code" dir="ltr"></code></details>
+  <p data-ar="على ويندوز افتح CMD داخل Windows Terminal. الصق الأمر واضغط Enter. للإيقاف اضغط Ctrl+C. على ماك ولينكس تحتاج Python 3.">Use Windows Terminal for CMD or PowerShell. Paste and press Enter. Stop with Ctrl+C. macOS and Linux use Python 3.</p>
+  <p data-ar="الأمر يعرض الطقس الحالي ويشمل إحداثيات تقريبية للأماكن خارج القائمة.">Uses current weather. Custom locations include approximate coordinates in the command.</p>
+  <a id="term-open" target="_blank" rel="noopener" data-ar="فتح التوقعات كنص">Open text forecast</a>
 </section>
 <div id="announce" role="status" aria-live="polite"></div>
 <script src="js/locales.js"></script>
@@ -155,6 +158,7 @@
 <script src="js/framing.js"></script>
 <script src="js/letter-map.js"></script>
 <script src="js/lettering.js"></script>
+<script src="js/terminal.js"></script>
 <script src="js/atlas.js"></script>
 <script src="js/main.js"></script>
 </body>

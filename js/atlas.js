@@ -5,6 +5,7 @@ function toast(message){
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.textContent='',2400);
 }
 function closeSheets(){
+  stopTerminal();
   for(const el of document.querySelectorAll('.sheet'))el.hidden=true;
   activeTrigger?.setAttribute('aria-expanded','false');
   document.body.removeAttribute('data-panel');
@@ -71,27 +72,6 @@ async function autoCity(manual=false,suggestOnly=false){
   }
 }
 byId('near').onclick=()=>autoCity(true);
-
-function renderCommand(){
-  const place=WX.place||QUICK[0],id=cityFor(place);
-  const known=CITY_STYLES[id]?.at;
-  const exact=known && known[0]===place.latitude && known[1]===place.longitude;
-  const target=exact?id:[id,place.latitude.toFixed(3),place.longitude.toFixed(3)].join(',');
-  const link=location.origin+'/api/sky?city='+target;
-  const select=platform=>{
-    const curl=platform==='unix'?'curl':'curl.exe';
-    byId('term-code').textContent=curl+' -sS "'+link+'"';
-    byId('term-open').href=link;
-    for(const b of byId('platforms').children)b.setAttribute('aria-pressed',String(b.dataset.platform===platform));
-  };
-  const options=[['cmd','Windows CMD / PowerShell'],['unix','macOS / Linux']];
-  byId('platforms').replaceChildren(...options.map(([platform,label])=>{
-    const b=document.createElement('button');b.className='chip';b.dataset.platform=platform;b.textContent=label;
-    b.onclick=()=>select(platform);return b;
-  }));
-  select('cmd');
-}
-byId('term-copy').onclick=e=>copy(byId('term-code').textContent,e.currentTarget,copied);
 
 // Follow the highlight on the glass, without positioning work in the render loop.
 if(!matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)').matches){
