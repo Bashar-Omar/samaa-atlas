@@ -6,7 +6,7 @@
 
 ## 1. Sketch the silhouette
 
-Use a branch such as `city/lisbon` in a checkout you can write to. Outside contributors can work from a fork when available. Run `node serve.mjs` in the project root.
+Fork the repository, clone your fork and create a branch such as `city/lisbon`. Run `node serve.mjs` in the project root.
 
 Copy [the template](js/cities/_template.js) to `js/cities/lisbon.js`. Rename every shared identifier, including `TPL`, `TPL_TRAFFIC`, `TEMPLATE_LAYOUT`, `templateGround` and `templateBuild`. Each file is a classic browser script in the same scope.
 
@@ -37,7 +37,11 @@ registerCity('lisbon', {
 - Open [the example scene](http://127.0.0.1:5302/?city=Lisbon&t=noon) and try `lang=ar` and `lang=en`. Inspect dawn, night, rain and snow, the seven-day slider and the Live button.
 - Check compact and HD terminal previews, city framing on mobile and desktop, and a PNG export.
 - Run `node --test tools/atlas.test.mjs tools/terminal.test.mjs`.
-- Push your branch and open a pull request against `main`. Include the city name, landmark, daylight and night screenshots, test results and permissions for contributed material. Use a city link without personal coordinates.
+- Push your branch and [open a pull request](https://github.com/Bashar-Omar/samaa-atlas/compare) against `main`. Include the city name, landmark, daylight and night screenshots, test results and permissions for contributed material. Use a city link without personal coordinates.
+
+## Contribution terms
+
+Submit only material you can share under the [MIT License](LICENSE). If you have an idea without a drawing, [suggest a city](https://github.com/Bashar-Omar/samaa-atlas/issues/new?template=city.md) and describe its most recognizable landmark.
 
 ## Rebuild the README previews
 

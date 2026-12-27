@@ -6,7 +6,8 @@
   <a href="https://samaa-atlas.vercel.app/?lang=en"><strong>Open the atlas ↗</strong></a>　·　
   <a href="https://samaa-atlas.vercel.app/?lang=ar"><strong>افتح الأطلس بالعربي</strong></a>　·　
   <a href="#terminal">Terminal</a>　·　
-  <a href="CONTRIBUTING.md">Draw a city</a>
+  <a href="CONTRIBUTING.md">Draw a city</a>　·　
+  <a href="LICENSE">MIT License</a>
 </p>
 
 # Samaa Atlas
@@ -101,3 +102,7 @@ node --test tools/atlas.test.mjs tools/terminal.test.mjs
 Read the [city guide](CONTRIBUTING.md) and start from the [scene template](js/cities/_template.js). Include a daytime view, a night view and a short description of the landmark in your pull request.
 
 **عايز تضيف مدينتك؟** ابدأ بمعلم معروف، وجرّبه الصبح وبالليل. [دليل المساهمة](CONTRIBUTING.md) فيه خطوات الرسم والتسجيل والاختبار وإرسال التعديل.
+
+## License
+
+Samaa Atlas is available under the [MIT License](LICENSE). You can use, modify and distribute the software with the included license notice. Weather data and third-party typefaces remain subject to their own terms.
