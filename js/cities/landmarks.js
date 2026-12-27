@@ -78,10 +78,23 @@
     }
   }
   function giza(){pyramid(-3,-2,4.68);pyramid(4.95,-2.9,3.15);pyramid(5.7,3.4,2.14);}
+  function luxor(){
+    for(const x of [-4.8,1.15])for(let i=0;i<42;i++){
+      const k=i*.013;
+      box(x-2.46+k,-5+k,i*.15,x+2.46-k,-1-k,i*.15+.16,sand);
+    }
+    box(-3,-4.5,4.58,2,-2.5,5.5,stone);
+    for(const x of [-6.6,-4,2.3,4.9])for(const y of [.3,3.35]){
+      box(x-.48,y-.48,0,x+.48,y+.48,3.7,sand);
+      box(x-.7,y-.7,3.7,x+.7,y+.7,4.2,stone);
+    }
+    box(-.8,1,0,-.05,1.75,7.8,stone);
+  }
   const entries=[
     ['paris','Paris','France',48.8566,2.3522,'باريس','Eiffel Tower','برج إيفل',paris,true],
     ['makkah','Makkah','Saudi Arabia',21.4225,39.8262,'مكة المكرمة','Kaaba','الكعبة المشرفة',makkah,false],
     ['giza','Giza','Egypt',29.9792,31.1342,'الجيزة','Giza pyramids','أهرامات الجيزة',giza,false],
+    ['luxor','Luxor','Egypt',25.6872,32.6396,'الأقصر','Luxor Temple','معبد الأقصر',luxor,true],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,build,water] of entries){
     cityNames[name]=native;
