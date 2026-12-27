@@ -1,0 +1,85 @@
+/* Only the navigation plane catches highlights. Inner controls use flat tints. */
+:root{
+  --frost:blur(22px) saturate(165%) brightness(1.1);
+  --edge-light:inset 0 1.25px 1px #ffffff82,inset 1px 0 1px #ffffff36,inset -1px -1.5px 1px #ffffff40,inset 0 0 12px #d7eaff16;
+}
+.glass,.sheet{
+  --glint-x:24%;--glint-y:0%;
+  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+  border:1px solid #ffffff36;
+  background:
+    radial-gradient(ellipse 110px 60px at var(--glint-x) var(--glint-y),#ffffff29,transparent 97%),
+    linear-gradient(152deg,#ffffff19 2%,#ffffff04 38%,#dceaff0a 80%,#ffffff24),
+    #101b372e;
+  box-shadow:var(--edge-light),0 3px 7px #05102312,0 14px 32px #0517281c;
+}
+#dock{padding:8px;border-radius:36px}
+#dock button,.chip,.opt,.destination,#lots button,#days button,.glass{transition:background-color .22s,color .22s,scale .26s cubic-bezier(.2,1.5,.4,1),box-shadow .25s}
+#dock [data-sheet=share]{background:#ffffffec;box-shadow:inset 0 1px 1px white,0 2px 9px #00183d24}
+#dock button[aria-expanded=true],#dock button[aria-expanded=true]:hover{background:#ffffff47;color:#fff;box-shadow:inset 0 1px #ffffff83,inset 0 -1px #ffffff30,0 3px 8px #12203916}
+button:active,.destination:active{scale:.95}
+.sheet{
+  --frost:blur(42px) saturate(160%) brightness(.78);
+  border-radius:30px;
+  background-color:#10223e85;
+  box-shadow:var(--edge-light),0 18px 54px #030d2736;
+  scrollbar-width:thin;scrollbar-color:#ffffff4d transparent;
+}
+.sheet header{padding-inline-start:5px}
+.sheet p,.label{color:#fff}
+.sheet .close{font-size:20px;line-height:1;min-width:34px;height:34px}
+#global-cities{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.destination{background:#ffffff15;border-radius:16px;padding:10px 13px;text-align:start}
+.destination span,.destination small{display:block}
+.destination span{font-weight:600}
+.destination small{opacity:.85;margin-top:2px}
+.destination:hover,summary:hover{background:#ffffff2a}
+.destination[aria-pressed=true]{background:#ffffffde;color:#14283d}
+summary{cursor:pointer;padding:10px 5px;margin:6px 0;border-radius:11px}
+#near{justify-content:center;background:#ffffff25}
+#term-code{display:block;overflow-wrap:anywhere;user-select:all;color:#c7ffe2;background:#07182cc9;font:13px/1.55 var(--mono);padding:16px;border-radius:14px;margin-block:15px}
+#platforms button{padding-inline:9px}
+#term-open{justify-content:center}
+@media(max-width:800px){#dock{padding:6px 3px}}
+@media(max-width:390px){.lockup{font-size:18px}.lockup img{width:27px;height:27px}#utilities{gap:3px}.glass{min-width:34px;height:35px}#lang{padding-inline:8px}}
+@media(max-width:335px){.lockup img{display:none}}
+@media(prefers-reduced-transparency:reduce),(prefers-contrast:more){
+ .glass,.sheet{backdrop-filter:none;-webkit-backdrop-filter:none;background:#132941}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+ .glass,.sheet{background:#192c47}
+}
+
+/* Full words, not reusable font files. Text stays in the document for assistive tech. */
+html[lang=ar]{
+ --sans:"thmanyah sans",Tahoma,"Geeza Pro",Arial,sans-serif;
+ --headline:"thmanyah serif display","thmanyah sans",Tahoma,serif;
+}
+html[lang=ar] .lockup{font-family:Georgia,serif}
+html[lang=ar] #dock button{font-size:15px}
+html[lang=ar] #poster #big{font-weight:700}
+html[lang=ar] #poster #clock,html[lang=ar] #poster #deg{font-family:Arial,sans-serif}
+html[lang=ar] #poster [data-ink],html[lang=ar] [data-ink]{
+ --words:url(../icons/labels.webp);
+ display:inline-block;position:relative;
+ width:var(--iw);height:var(--ih);padding:0;white-space:nowrap;
+ color:inherit;-webkit-text-fill-color:transparent;text-shadow:none;vertical-align:middle;line-height:1;
+}
+html[lang=ar] #poster [data-ink=titles]{--words:url(../icons/titles.webp)}
+[data-ink]::after{
+ content:"";position:absolute;inset:0;pointer-events:none;background:currentColor;
+ -webkit-mask:var(--words) var(--pos) / var(--area) no-repeat;
+ mask:var(--words) var(--pos) / var(--area) no-repeat;
+}
+html[lang=ar] #poster #big{line-height:1;top:calc(8.5 * var(--u))}
+html[lang=ar] #poster[data-format=story] #big{top:calc(18 * var(--u))}
+html[lang=ar] #poster[data-format=banner] #big{top:calc(15 * var(--u))}
+html[lang=ar] #poster #cond{display:block;margin-top:calc(1.5 * var(--u))}
+html[lang=ar] .destination [data-ink]{display:block;margin-bottom:6px}
+html[lang=ar] #poster .top>[data-ink]{justify-self:start}
+html[lang=ar] #poster .bottom>[data-ink]{justify-self:end}
+html[lang=ar] #poster #grid dt{display:block}
+html[lang=ar] #poster #grid dd{margin-top:calc(1 * var(--u))}
+html[lang=ar] #sheet-format label{margin-block:6px}
+html[lang=ar] #dock-city{max-width:26vw}
+@media(max-width:800px){html[lang=ar] #dock button{font-size:12px}html[lang=ar] #dock-city{max-width:50vw}}
