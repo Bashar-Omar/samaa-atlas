@@ -66,6 +66,17 @@
       homes([[7,-3,3],[-9,.4,2.3],[8,.5,2.5]],[sand,lime],true);
       drum(1,4.5,0,.38,1.5,lime);drum(1,4.5,.39,.05,1.33,blue);drum(1,4.5,.42,.83,.24,sand);
     }],
+    ['baghdad','Baghdad','Iraq',33.3152,44.3661,'بغداد','Al-Shaheed Monument','نصب الشهيد',true,()=>{
+      drum(-2,-2,0,.72,5.2,lime);
+      for(const dir of [-1,1])for(let z=0;z<7;z+=.055){
+        const r=3.72*Math.sqrt(1-(z/7)**2);
+        for(let a=-1.57;a<=1.57;a+=.016){
+          const x=-2+dir*(.85+r*Math.cos(a)),y=-2+dir*.88+r*Math.sin(a);
+          plot(x,y,z+.7,level(rampOf(blue),2.55-dir*Math.cos(a)+.4*Math.sin(a),x*10|0,z*10|0));
+        }
+      }
+      homes([[5,-4,4],[8.5,-4,3],[7,0,2.9]],[sand,clay]);
+    }],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
     const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
