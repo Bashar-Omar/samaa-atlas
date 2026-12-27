@@ -89,7 +89,7 @@ function ease1(dt) {
 }
 
 /* ---------- fetching ---------- */
-const nodes = Object.fromEntries(['poster', 'big', 'bigname', 'region', 'native', 'coords', 'date', 'temp', 'clock', 'cond', 'wind', 'arrow', 'clouds', 'humid', 'sun', 'feels', 'tempF', 'q', 'results', 'search', 'status', 'quick', 'sound', 'c'].map(id => [id, document.getElementById(id)]));
+const nodes = Object.fromEntries(['poster', 'big', 'bigname', 'region', 'native', 'coords', 'date', 'temp', 'clock', 'cond', 'wind', 'arrow', 'clouds', 'humid', 'sun', 'feels', 'tempF', 'q', 'results', 'search', 'status', 'quick', 'ambient', 'c'].map(id => [id, document.getElementById(id)]));
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function setStatus(text) { nodes.status.textContent = text || ''; }
 function remember(place) { if(place.auto || embedded) return; try { localStorage.setItem('samaa-atlas:place', JSON.stringify(place)); } catch { /* remembering the city is a convenience */ } }
@@ -100,7 +100,8 @@ function fitBig() {
   if (!room) return;
   span.style.fontSize = '100px';
 
-  const size = Math.min(94 * room / Math.max(1,span.offsetWidth), nodes.poster.clientWidth * (nodes.poster.dataset.format==='banner' ? .077 : .14));
+  const cap=nodes.poster.dataset.format==='banner'?Math.min(nodes.poster.clientWidth*.077,nodes.poster.clientHeight*.14):nodes.poster.clientWidth*.14;
+  const size=Math.min(94*room/Math.max(1,span.offsetWidth),cap);
   span.style.fontSize = size + 'px';
 }
 let retryTimer=0,retries=0,requestId=0,weatherRequest;
@@ -111,6 +112,7 @@ async function loadPlace(place) {
   const controller=weatherRequest;
   clearTimeout(retryTimer);
   if(WX.place!==place){
+    if(WX.place)WX.linkChecked=true;
     retries=0;
     timeline.reset();
     resetLights();
@@ -160,7 +162,7 @@ function renderReadout() {
   // until the city's own reading arrives there is no honest local time, sky or sun to show
   nodes.clock.textContent = WX.labTime ? String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0') : cur ? now.text : '--:--';
   nodes.cond.textContent = cur || lab ? conditions(code) : '—';
-  const name = WX.place ? WX.place.name : 'the city';
+  const name = WX.place ? WX.place.name : tr('the city','المدينة');
   nodes.wind.textContent = wind == null ? '—' : tr(COMPASS,['ش','ش ق','ق','ج ق','ج','ج غ','غ','ش غ'])[Math.round(dir / 45) % 8] + ' ' + Math.round(wind) + tr(' m/s',' م/ث');
   arrowAngle = dir + 180;
   nodes.arrow.style.transform = 'rotate(' + arrowAngle + 'deg)'; // the arrow points where the wind blows to
@@ -238,14 +240,17 @@ function labRow(id, entries, key) {
   for (const [name, value] of entries) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'chip'; b.textContent = tr(name,skyLabels[name]); b.dataset.value = value == null ? '' : value;
-    b.addEventListener('click', () => { WX[key] = value; syncLab(); setTargets(); renderReadout(); });
+    b.addEventListener('click', () => {
+      if(timeline.stamp){timeline.stamp=null;timeline.project();}
+      WX[key]=value;syncLab();setTargets();updateSun();renderReadout();
+    });
     row.append(b);
   }
 }
 function syncLab() {
   document.querySelectorAll('#lab-weather .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === (WX.lab || ''))));
   document.querySelectorAll('#lab-time .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === (WX.labTime || ''))));
-  const preview = WX.lab || WX.labTime, city = WX.place ? WX.place.name : 'the city';
+  const preview = WX.lab || WX.labTime;
   const w = document.querySelector('#lab-weather .chip[aria-pressed="true"]'), t = document.querySelector('#lab-time .chip[aria-pressed="true"]');
   document.getElementById('dock-sky').textContent = !preview ? 'Live' : [WX.lab && w ? w.textContent : '', WX.labTime && t ? t.textContent : ''].filter(Boolean).join(' · ');
 }
