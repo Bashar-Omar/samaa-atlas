@@ -304,3 +304,136 @@ function opera(x, y, k = 1) {
   }
 }
 
+function groundColor(x, y, ix, iy, i) {
+  if (Math.abs(x) > ISLAND || Math.abs(y) > ISLAND) return 0;
+  if (x > BED.x0 && x < BED.x1 && y > BED.y0 && y < BED.y1) {
+    const edge = Math.min(x - BED.x0, BED.x1 - x, y - BED.y0, BED.y1 - y);
+    if (edge < .22) return level(rampOf(CURB), 3.2, ix, iy);
+    const bed = sceneStyle().bed;
+    if (bed !== 'grass') return bedColor(bed, x, y, ix, iy, i);
+    kinds[i] = KIND_GRASS;
+    const tone = look.season === 'winter' && !look.tropical ? [112, 116, 70] : GRASS[2];
+    if (look.season === 'autumn' && hash(ix * 3, iy * 7) > .93 - noise(x * .6, y * .6) * .1) return rgb(...SEASON_LEAVES.autumn[hash(ix, iy) * 3 | 0]);
+    return level(rampOf(tone), 2.2 + noise(x * .7, y * .9) * 1.6, ix, iy);
+  }
+  // paving slabs in staggered rows, each its own tone
+  const fx = x / 1.5, row = Math.floor(fx), fy = y / 1.5 + (row % 2) * .5, col = Math.floor(fy);
+  const ramp = rampOf(PAVE);
+  if (fx - row < .07 || fy - col < .07) return ramp[1];
+  if (look.season === 'autumn' && !look.tropical && sceneStyle().tree && Math.hypot(x - TREE.x, y - TREE.y) < 6.5 && hash(ix * 5, iy * 3) > .965) return rgb(...SEASON_LEAVES.autumn[hash(iy, ix) * 3 | 0]);
+  const fine = hash(ix, iy);
+  if (fine > .98) return ramp[4];
+  return ramp[clamp(Math.floor(2.4 + hash(row, col) * 1.4 + (bayerAt(ix, iy) - .5) * .5), 2, 4)];
+}
+// the square is a slab of ground that crumbles away into the sky below
+function islandSides() {
+  const step = st();
+  const side = (a, z, base) => {
+    const fade = (-z - (SOIL - 1.2)) / 1.2;
+    if (fade > 0 && hash(a * 23 | 0, z * 23 | 0) < fade) return null;
+    if (z > -.32) return rampOf(CURB)[clamp(base + (z > -.05 ? 1 : 0), 0, 4)];
+    const pebble = hash(a * 6 | 0, z * 6 | 0) > .9;
+    return rampOf(pebble ? CURB : EARTH)[clamp(base - (Math.floor(-z * 3) % 3 === 0 ? 1 : 0), 0, 4)];
+  };
+  for (let a = -ISLAND; a <= ISLAND; a += step) for (let z = 0; z >= -SOIL; z -= step) {
+    const c1 = side(a, z, 2); if (c1) plot(a, ISLAND, z, c1);
+    const c2 = side(a + 50, z, 1); if (c2) plot(ISLAND, a, z, c2);
+  }
+}
+function roof(x0, x1, ym, half, zBase, rise, color) {
+  const ramp = rampOf(color);
+  for (let x = x0; x <= x1; x += st()) for (let s = -half; s <= half; s += st()) {
+    const z = zBase + rise * (1 - Math.abs(s) / half), p = project(x, ym + s, z);
+    const course = (Math.abs(s) * 2.4) % 1 < .16, joint = ((x + (Math.floor(Math.abs(s) * 2.4) % 2) * .3) * 1.7) % 1 < .1;
+    plot(x, ym + s, z, level(ramp, (s > 0 ? 3.2 : 1.8) - (course ? .9 : 0) - (joint ? .5 : 0) + (noise(x * 2, s * 4) - .5) * .5, p.sx | 0, p.sy | 0));
+  }
+}
+// a window or door on a face; glass pixels remember which light they belong to
+function pane(face, a0, a1, z0, z1, glass, id, bars = true) {
+  for (let a = a0; a <= a1; a += st()) for (let z = z0; z <= z1; z += st()) {
+    const border = a - a0 < .08 || a1 - a < .08 || z - z0 < .08 || z1 - z < .08;
+    const mullion = bars && (Math.abs(a - (a0 + a1) / 2) < .035 || Math.abs(z - (z0 + z1) / 2) < .035);
+    const x = face.axis === 'x' ? face.at : a, y = face.axis === 'x' ? a : face.at;
+    const p = project(x, y, z), ix = p.sx | 0, iy = p.sy | 0;
+    if (ix < 0 || iy < 0 || ix >= W || iy >= H || p.d <= zb[iy * W + ix]) continue;
+    plot(x, y, z, border || mullion ? FRAME : glass);
+    emit[iy * W + ix] = border || mullion ? 0 : id;
+    emitZ[iy * W + ix] = p.d;
+  }
+}
+function buildHouse() {
+  const { x0, x1, y0, y1, h } = HOUSE, style = sceneStyle(), ym = (y0 + y1) / 2, half = (y1 - y0) / 2;
+  const gable = style.roof === 'gable', rise = 2.3 * half / (half + .45);
+  box(x0 - .08, y0 - .08, 0, x1 + .08, y1 + .08, .45, PLINTH, 3);
+  box(x0, y0, .45, x1, y1, h, style.wallColor, 11);
+  faceWall({ axis: 'y', at: y1 + .01 }, x0, x1, .45, h, 2.3);
+  faceWall({ axis: 'x', at: x1 + .01 }, y0, y1, .45, h, 1.4);
+  if (gable) {
+    roof(x0 - .35, x1 + .35, ym, half + .45, h - .1, 2.3, style.roofColor);
+    faceWall({ axis: 'x', at: x1 + .01 }, y0, y1, h, a => h + rise * (1 - Math.abs(a - ym) / half), 1.5);
+  } else {
+    // a flat roof behind a low parapet
+    for (const [a0, b0, a1, b1] of [[x0, y0, x1, y0 + .2], [x0, y1 - .2, x1, y1], [x0, y0, x0 + .2, y1], [x1 - .2, y0, x1, y1]]) box(a0, b0, h, a1, b1, h + .35, style.wallColor, 12);
+  }
+  CHIMNEY.top = gable ? 7.2 : h + 1.5;
+  if (style.chimney !== false) {
+    box(CHIMNEY.x - .45, CHIMNEY.y - .45, h, CHIMNEY.x + .45, CHIMNEY.y + .45, CHIMNEY.top - .2, PLINTH, 14);
+    box(CHIMNEY.x - .55, CHIMNEY.y - .55, CHIMNEY.top - .2, CHIMNEY.x + .55, CHIMNEY.y + .55, CHIMNEY.top, PLINTH, 15);
+    castShadow(CHIMNEY.x, CHIMNEY.y, CHIMNEY.top, .6);
+  }
+  if (style.roofProp) style.roofProp(h);
+  const front = { axis: 'y', at: y1 + .02 }, side = { axis: 'x', at: x1 + .02 };
+  // ground floor: the café door and its wide window; upstairs: flats with their own lights
+  pane(front, -8.0, -7.1, .45, 2.4, DOOR, 0, false);
+  pane(front, -6.6, -3.4, .8, 2.35, GLASS, CAFE_WINDOW);
+  pane(front, -7.7, -6.8, 2.95, 3.95, GLASS, 10);
+  pane(front, -5.4, -4.5, 2.95, 3.95, GLASS, 11);
+  pane(front, -4.0, -3.1, 2.95, 3.95, GLASS, 12);
+  pane(side, -5.4, -4.5, .9, 2.3, GLASS, 13);
+  pane(side, -7.3, -6.4, 2.95, 3.95, GLASS, 14);
+  pane(side, -5.4, -4.5, 2.95, 3.95, GLASS, 15);
+  if (gable) pane(side, -6.25, -5.75, 4.7, 5.3, GLASS, 16, false);
+  // striped awning over the café window, with a scalloped valance
+  const awning = style.awning;
+  for (let a = -6.85; a <= -3.15; a += st()) for (let s = 0; s <= 1.15; s += st()) {
+    const p = project(a, y1 + s, 2.75 - s * .5), stripe = Math.floor((a + 7) * 2.6) % 2;
+    plot(a, y1 + s, 2.75 - s * .5, level(rampOf(awning[stripe]), 3.1 - s * .4, p.sx | 0, p.sy | 0));
+  }
+  for (let a = -6.85; a <= -3.15; a += st()) {
+    const stripe = Math.floor((a + 7) * 2.6) % 2, drop = .22 + .08 * Math.cos((a + 7) * 2.6 * 6.283);
+    for (let z = 0; z <= drop; z += st()) plot(a, y1 + 1.15, 2.2 - z, rampOf(awning[stripe])[2]);
+  }
+  for (let a = -6.8; a <= -3.2; a += .4) castShadow(a, y1 + .6, 2.4, .45, 1, .2);
+  // a sign over the door
+  box(-8.15, y1 + .02, 2.55, -6.95, y1 + .12, 2.95, WOOD, 21);
+  for (let x = x0; x <= x1; x += .45) for (let y = y0; y <= y1; y += .45) for (let z = .4; z <= h + (gable ? 1.6 : .3); z += .6) castShadow(x, y, z, .4, 1, .3);
+}
+function buildFurniture() {
+  // the café table and two chairs under the awning
+  const tx = -5, ty = -2.2;
+  capsule([tx, ty, 0], [tx, ty, .95], .06, .06, () => IRON, 'solid');
+  for (let a = 0; a < 6.283; a += .05) for (let r = 0; r < .55; r += st()) plot(tx + Math.cos(a) * r, ty + Math.sin(a) * r, 1, rampOf([226, 222, 212])[r > .48 ? 2 : 3]);
+  castShadow(tx, ty, .9, .55);
+  for (const dx of [-.95, .95]) {
+    box(tx + dx - .26, ty - .26, .5, tx + dx + .26, ty + .26, .58, WOOD, 30);
+    for (const [ox, oy] of [[-.2, -.2], [.2, -.2], [-.2, .2], [.2, .2]]) capsule([tx + dx + ox, ty + oy, 0], [tx + dx + ox, ty + oy, .5], .035, .035, () => IRON, 'solid');
+    const back = dx < 0 ? -.26 : .26;
+    box(tx + dx + back - .04, ty - .26, .58, tx + dx + back + .04, ty + .26, 1.2, WOOD, 31);
+    castShadow(tx + dx, ty, .6, .35);
+  }
+  streetLamp(LAMP_AT, 0);
+  // a bench facing the square, by the tree bed
+  for (let k = 0; k < 3; k++) box(3.4, -1.75 + k * .16, .42, 5.6, -1.64 + k * .16, .5, WOOD, 40 + k);
+  box(3.4, -1.84, .55, 5.6, -1.74, 1.05, WOOD, 44);
+  for (const x of [3.6, 5.4]) box(x - .05, -1.8, 0, x + .05, -1.3, .42, IRON, 45);
+  for (let x = 3.4; x <= 5.6; x += .4) castShadow(x, -1.55, .5, .35, 1, .2);
+  // planters along the front edge
+  for (const [x, y, r] of [[-7.6, 7.8, .55], [7.8, 7.6, .55], [7.8, 1.2, .45]]) {
+    box(x - r, y - r, 0, x + r, y + r, r * 1.3, POT, x * 7 | 0);
+    for (let k = 0; k < 18; k++) {
+      const a = hash(k, x * 3) * 6.28, d = hash(k, y * 5) * r * .9;
+      sphere(x + Math.cos(a) * d, y + Math.sin(a) * d, r * 1.6 + hash(k, 9) * r * .9, .2, PLANT, 'rough');
+    }
+    castShadow(x, y, r, r);
+  }
+}
