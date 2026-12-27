@@ -22,3 +22,5 @@ Run `node serve.mjs` on Node 18+ and open [localhost](http://127.0.0.1:5302/). T
 - `sw.js` caches the public shell. Weather, location and search require network access. Verify on a fresh profile and with a saved city before releasing.
 
 Weather and search data from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep provider credit on exports. Review licensing and service terms before commercial distribution.
+
+Run the location and forecast regression tests with `node --test tools/atlas.test.mjs`.
