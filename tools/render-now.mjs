@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const OUT = path.resolve(process.argv[2] || 'now');
 fs.mkdirSync(OUT, { recursive: true });
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const CITIES = ['Aleppo','Damascus','Jerusalem','Beirut','Baghdad','Riyadh','Alexandria','Cairo', 'Mostar', 'London', 'Reykjavík', 'New York', 'Tokyo', 'Dubai', 'Singapore', 'Sydney'];
+const CITIES = ['Makkah','Paris','Giza','Aswan','Luxor','Port Said','Aleppo','Damascus','Jerusalem','Beirut','Baghdad','Riyadh','Alexandria','Cairo', 'Mostar', 'London', 'Reykjavík', 'New York', 'Tokyo', 'Dubai', 'Singapore', 'Sydney'];
 const SHAPES = { phone: [390, 844], desktop: [1440, 900] };
 const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, '-');
 const sleep = ms => new Promise(r => setTimeout(r, ms));
