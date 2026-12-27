@@ -1,49 +1,73 @@
 'use strict';
-const zones = {
-  cairo:'Africa/Cairo', mostar:'Europe/Sarajevo', london:'Europe/London',
-  reykjavik:'Atlantic/Reykjavik', newyork:'America/New_York', tokyo:'Asia/Tokyo',
-  dubai:'Asia/Dubai', singapore:'Asia/Singapore', sydney:'Australia/Sydney'
-};
-const atlasIndex = document.getElementById('stations');
-const plateId = n => String(n + 1).padStart(2, '0');
-const stations = QUICK.map((place, i) => {
-  const id = cityFor(place);
-  const button = document.createElement('button');
-  button.type = 'button';
-  const clock = document.createElement('time');
-  const label = document.createElement('span');
-  label.textContent = place.name;
-  const number = document.createElement('small');
-  number.textContent = plateId(i);
-  button.append(number, label, clock);
-  button.addEventListener('click', () => nodes.quick.children[i].click());
-  atlasIndex.append(button);
-  const fmt = new Intl.DateTimeFormat('en-GB', { timeZone:zones[id], hour:'2-digit', minute:'2-digit' });
-  return { button, clock, id, fmt };
-});
-function selectStation(place) {
-  const city = cityFor(place);
-  const index = stations.findIndex(s => s.id === city);
-  stations.forEach(({button}, i) => button.setAttribute('aria-pressed', String(i === index)));
-  document.getElementById('edition').textContent = index < 0 ? 'World series' : 'Plate ' + plateId(index);
+let toastTimer,activeTrigger;
+function toast(message){
+  const el=byId('announce');el.textContent=message;
+  clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.textContent='',2400);
 }
-function updateClocks() {
-  const now = new Date();
-  for (const {clock,fmt} of stations) clock.textContent = fmt.format(now);
+function closeSheets(){
+  for(const el of document.querySelectorAll('.sheet'))el.hidden=true;
+  activeTrigger?.setAttribute('aria-expanded','false');
+  document.body.removeAttribute('data-panel');
 }
-if (!document.body.classList.contains('embed')) {
-  updateClocks();
-  setInterval(updateClocks, 15000);
+for(const button of document.querySelectorAll('[data-sheet]')){
+  button.onclick=()=>{
+    const sheet=byId('sheet-'+button.dataset.sheet),open=sheet.hidden;
+    closeSheets();if(!open)return;
+    activeTrigger=button;button.setAttribute('aria-expanded','true');
+    sheet.hidden=false;document.body.dataset.panel=button.dataset.sheet;
+    if(button.dataset.sheet==='city')nodes.q.focus();
+    if(button.dataset.sheet==='week')renderDays();
+    if(button.dataset.sheet==='wall')byId('full').href=wallURL();
+  };
 }
-const ambient = document.getElementById('ambient');
-ambient.addEventListener('click', async () => {
-  try {
-    ensureAudio();
-    if (audio.state === 'suspended') await audio.resume();
-    muted = !muted;
-    ambient.setAttribute('aria-pressed', String(!muted));
-    document.getElementById('toggle').textContent = muted ? 'Off' : 'On';
-  } catch {
-    document.getElementById('toggle').textContent = 'Unavailable';
+for(const close of document.querySelectorAll('.close'))close.onclick=()=>{closeSheets();activeTrigger?.focus();};
+addEventListener('keydown',e=>{if(e.key==='Escape'){closeSheets();activeTrigger?.focus();}});
+addEventListener('pointerdown',e=>{if(!e.target.closest('.sheet,[data-sheet]'))closeSheets();});
+byId('live-chip').onclick=()=>{timeline.select(null);closeSheets();};
+function choice(id,key,options,defaultValue,handler){
+  const safe=value=>options.some(o=>o[0]===value);
+  const initial=safe(query.get(key))?query.get(key):prefs.read(key);
+  const container=byId(id);
+  function select(value){
+    for(const child of container.children)child.setAttribute('aria-pressed',String(child.dataset.choice===value));
+    handler(value);
   }
-});
+  for(const [value,en,ar] of options){
+    const b=document.createElement('button');
+    b.className='chip';b.dataset.choice=value;b.textContent=tr(en,ar);
+    b.onclick=()=>{select(value);prefs.write(key,value);};container.append(b);
+  }
+  select(safe(initial)?initial:defaultValue);
+}
+choice('typefaces','font',[['classic','Editorial','كلاسيكي'],['modern','Modern','حديث'],['mono','Mono','رقمي']],'classic',value=>{document.body.dataset.font=value;requestAnimationFrame(fitBig);});
+choice('details','detail',[['full','Full','كاملة'],['minimal','Minimal','مختصرة']],'full',value=>nodes.poster.classList.toggle('minimal',value==='minimal'));
+byId('lang').onclick=()=>{
+  prefs.write('lang',tr('ar','en'));
+  const link=new URL(sceneURL());
+  link.searchParams.set('lang',tr('ar','en'));location.assign(link.href);
+};
+let installer;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;byId('install').hidden=false;});
+byId('install').onclick=async()=>{if(installer)await installer.prompt();installer=null;byId('install').hidden=true;};
+if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
+async function autoCity(manual=false){
+  const ticket=requestId;
+  try{
+    const res=await fetch('/api/location',{cache:'no-store',signal:AbortSignal.timeout(3500)});
+    if(res.status!==200)throw Error('unknown');
+    const geo=await res.json();
+    if(requestId!==ticket)return;
+    if(!geo.name||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude))throw Error('invalid');
+    const registered=QUICK.find(p=>km(geo,[p.latitude,p.longitude])<20);
+    const country=geo.countryCode && new Intl.DisplayNames([tr('en','ar')],{type:'region'}).of(geo.countryCode);
+    const place=registered || {...geo,country};
+    if(manual){builder.exit();WX.lab=WX.labTime=null;closeSheets();}
+    loadPlace({...place,auto:!manual});
+    toast(tr('Approximate city · ','المدينة التقريبية · ')+cityName(place.name));
+  }catch{
+    if(ticket!==requestId)return;
+    if(manual)byId('where').textContent=tr('City unavailable. Search above.','تعذر تحديد المدينة. استخدم البحث.');
+    else loadPlace({...QUICK[0],auto:true});
+  }
+}
+byId('near').onclick=()=>autoCity(true);

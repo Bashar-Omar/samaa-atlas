@@ -26,62 +26,88 @@
 <link rel="stylesheet" href="css/atlas.css">
 </head>
 <body>
-<div id="workbench">
-  <aside id="atlas" aria-label="City atlas">
-    <div class="lockup"><img src="icons/horizon.svg" width="54" height="54" alt=""><div>Samaa <em>Atlas</em></div></div>
-    <div class="indexhead"><span>City index</span><span>Local time</span></div>
-    <nav id="stations" aria-label="Illustrated cities"></nav>
-    <button type="button" id="ambient" aria-pressed="false"><span class="wave" aria-hidden="true">▮╏▮╏</span> Weather sounds <span id="toggle">Off</span></button>
-  </aside>
-  <main id="wrap">
-  <article id="poster" aria-live="polite">
-    <header class="bar top"><span>Samaa Atlas</span><span id="coords"></span><span id="date"></span></header>
+
+<header id="mast">
+  <div class="lockup" dir="ltr"><img src="icons/horizon.svg" alt="" width="40" height="40">Samaa <em>Atlas</em></div>
+  <button id="locate" class="glass" data-sheet="city" aria-controls="sheet-city" aria-expanded="false" data-label="Choose city|اختيار المدينة"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 6-9 12-9 12S3 16 3 10a9 9 0 0 1 18 0M15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg><span id="dock-city">…</span><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button>
+  <div id="utilities">
+    <button class="glass" id="ambient" aria-pressed="false" data-label="Weather sounds|أصوات الطقس"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10v4m4-9v14m5-17v20m5-15v10m4-8v6"/></svg></button>
+    <button class="glass" data-sheet="wall" aria-expanded="false" aria-controls="sheet-wall" data-label="Desktop & wallpaper|التطبيق والخلفية"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V5q0-2 2-2M8 21h8m-4-4v4"/></svg></button>
+    <button class="glass" id="lang" data-ar="EN">عربي</button>
+  </div>
+</header>
+<main id="wrap">
+  <article id="poster">
+    <header class="bar top"><span data-ar="أطلس سماء">Samaa Atlas</span><span id="coords" dir="ltr"></span><span id="date"></span></header>
     <canvas id="sky" aria-hidden="true"></canvas>
-    <h1 id="big"><span id="bigname">…</span></h1>
+    <h1 id="big"><span dir="auto" id="bigname">…</span></h1>
     <div id="names"><span id="region"></span><span id="native"></span></div>
-    <canvas id="c" role="img" aria-label="The city's weather, drawn as a small pixel square"></canvas>
+    <canvas id="c" role="button" tabindex="0" aria-label="Explore"></canvas>
     <section id="readout">
-      <div><div id="clock"></div><div id="cond"></div></div>
-      <div id="deg"><span id="temp"></span><span id="units"><b>°C</b><span id="tempF"></span></span></div>
+      <div><div id="clock" dir="ltr"></div><div id="cond"></div></div>
+      <div id="deg" dir="ltr"><span id="temp"></span><span id="units"><b>°C</b><span id="tempF"></span></span></div>
     </section>
     <dl id="grid">
-      <div><dt>Wind</dt><dd><span id="arrow">↑</span> <span id="wind"></span></dd></div>
-      <div><dt>Clouds</dt><dd id="clouds"></dd></div>
-      <div><dt>Humidity</dt><dd id="humid"></dd></div>
-      <div><dt>Sun</dt><dd id="sun"></dd></div>
+      <div><dt data-ar="الرياح">Wind</dt><dd><span id="arrow">↑</span> <span id="wind"></span></dd></div>
+      <div><dt data-ar="الغيوم">Clouds</dt><dd id="clouds"></dd></div>
+      <div><dt data-ar="الرطوبة">Humidity</dt><dd id="humid"></dd></div>
+      <div><dt data-ar="الشروق والغروب">Daylight</dt><dd id="sun" dir="ltr"></dd></div>
     </dl>
-    <footer class="bar bottom"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Data: Open-Meteo</a><span id="feels"></span><span id="status" role="status"></span><span id="edition"></span></footer>
+    <footer class="bar bottom"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a><span id="feels"></span><span id="status" role="status"></span><span id="edition"></span></footer>
   </article>
-  <nav id="dock" aria-label="Poster controls">
-    <button class="pill" type="button" aria-expanded="false" aria-controls="sheet-city" data-sheet="city"><span id="dock-city">City</span><svg class="chev" width="8" height="5" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="pill" type="button" aria-expanded="false" aria-controls="sheet-format" data-sheet="format"><span id="dock-format">4:5</span><svg class="chev" width="8" height="5" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button class="pill" type="button" aria-expanded="false" aria-controls="sheet-sky" data-sheet="sky"><span id="dock-sky">Live</span><svg class="chev" width="8" height="5" viewBox="0 0 8 5" aria-hidden="true"><path d="M1 1l3 3 3-3" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <span class="gap"></span>
-    <button class="pill solid" type="button" aria-expanded="false" aria-controls="sheet-share" data-sheet="share">Export ↗</button>
-
-    <div class="sheet" id="sheet-city" role="dialog" aria-label="City" hidden>
-      <form id="search" role="search" autocomplete="off">
-        <input id="q" type="search" placeholder="Search any city" aria-label="Search any city" aria-controls="results">
-        <ul id="results" role="listbox"></ul>
-        <div class="quick"><div class="label">Atlas collection</div><div class="chips" id="quick"></div></div>
-      </form>
-    </div>
-    <div class="sheet" id="sheet-format" role="dialog" aria-label="Format" hidden><div id="formats"></div></div>
-    <div class="sheet" id="sheet-sky" role="dialog" aria-label="Sky" hidden>
-      <div class="label">Weather</div><div class="chips" id="lab-weather"></div>
-      <div class="label">Time</div><div class="chips" id="lab-time"></div>
-    </div>
-    <div class="sheet" id="sheet-share" role="dialog" aria-label="Share" hidden>
-      <button class="opt" id="get-png" type="button">Save image<span class="meta" id="png-size">PNG</span></button>
-      <button class="opt" id="get-video" type="button">Save video<span class="meta" id="video-type">6 s</span></button>
-      <div class="sep"></div>
-      <button class="opt" id="get-embed" type="button">Copy embed code<span class="meta">&lt;/&gt;</span></button>
-      <button class="opt" id="get-link" type="button">Copy link<span class="meta">↗</span></button>
-    </div>
-    <div class="sr" role="status" aria-live="polite" id="announce"></div>
-  </nav>
 </main>
-</div>
+<nav id="dock" class="glass" data-label="Studio|الاستوديو">
+  <button id="live-chip" data-live="true" data-label="Back to current weather|العودة للطقس الحالي">Live</button>
+  <button class="pill" data-sheet="week" aria-expanded="false" aria-controls="sheet-week"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3v4m12-4v4M3 10h18M6 5h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V8q0-3 3-3M7 14h1m3 0h1m3 0h1m-9 3h1m3 0h1"/></svg><span data-ar="الأسبوع">Week</span></button>
+  <button class="pill" data-sheet="sky" aria-expanded="false" aria-controls="sheet-sky"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 8a5 5 0 0 1 9 1M12 1v2M3 4l1 1m16-1-1 1M6 20a4 4 0 0 1 0-8h1a6 6 0 0 1 11 1 3.5 3.5 0 0 1 0 7z"/></svg><span data-ar="السماء">Sky</span></button>
+  <button class="pill" data-sheet="build" aria-expanded="false" aria-controls="sheet-build"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 2 7l10 5 10-5zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg><span data-ar="ابنِ">Build</span></button>
+  <button class="pill" data-sheet="format" aria-expanded="false" aria-controls="sheet-format"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h5m4 0h9M3 18h9m4 0h5M3 12h11m4 0h3M8 4v4m6 2v4m-2 2v4"/></svg><span data-ar="المظهر">Style</span></button>
+  <button class="pill" data-sheet="share" aria-expanded="false" aria-controls="sheet-share"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V2m-5 5 5-5 5 5M5 11H3v8q0 2 2 2h14q2 0 2-2v-8h-2"/></svg><span data-ar="تصدير">Export</span></button>
+</nav>
+<section class="sheet" role="dialog" id="sheet-city" aria-labelledby="title-city" hidden><header><h2 id="title-city" data-ar="اختر مدينة">Find a city</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <form id="search" role="search" autocomplete="off">
+    <input id="q" type="search" data-label="Search worldwide|ابحث عن أي مدينة" aria-controls="results">
+    <ul id="results"></ul>
+    <div class="quick"><div class="label" data-ar="مدن مرسومة">Illustrated cities</div><div class="chips" id="quick"></div></div>
+  </form>
+  <button class="opt" id="near" data-ar="استخدم مدينتي التقريبية">Use my approximate city</button>
+  <p id="where" data-ar="تقدير من شبكة الاتصال بدون استخدام GPS. اختيارك اليدوي له الأولوية.">Estimated from your network without GPS. A manual selection takes priority.</p>
+</section><section class="sheet" role="dialog" id="sheet-week" aria-labelledby="title-week" hidden><header><h2 id="title-week" data-ar="توقعات الأسبوع">Seven days</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <p id="waiting" data-ar="في انتظار بيانات التوقعات…">Waiting for forecast data…</p>
+  <div id="timeline" hidden><div id="days"></div>
+    <div class="row"><output id="hour-label" for="hours"></output><button class="chip" id="return-live" data-ar="الآن">Now</button></div>
+    <input id="hours" data-label="Local hour|الساعة المحلية" type="range" min="0" max="23" value="12" dir="ltr">
+    <div class="row times" dir="ltr"><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>23:00</span></div>
+  </div>
+</section><section class="sheet" role="dialog" id="sheet-sky" aria-labelledby="title-sky" hidden><header><h2 id="title-sky" data-ar="معاينة المشهد">Scene preview</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="label" data-ar="الطقس">Weather</div><div class="chips" id="lab-weather"></div>
+  <div class="label" data-ar="الضوء">Light</div><div class="chips" id="lab-time"></div>
+  <span hidden id="dock-sky"></span>
+</section><section class="sheet" role="dialog" id="sheet-build" aria-labelledby="title-build" hidden><header><h2 id="title-build" data-ar="محرر المدينة">City builder</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div class="row"><button id="build-mode" class="chip"></button><button id="undo" class="chip" data-ar="تراجع">Undo</button><button class="chip" id="clear" data-ar="مسح">Clear</button></div>
+  <div id="tools" class="chips"></div>
+  <div id="lots" dir="ltr"></div>
+  <p id="build-status" data-ar="اختر أداة ثم قطعة أرض. تُحفظ مدينتك على هذا الجهاز.">Pick a tool, then a plot. Your city is saved on this device.</p>
+</section><section class="sheet" role="dialog" id="sheet-format" aria-labelledby="title-format" hidden><header><h2 id="title-format" data-ar="مظهر البطاقة">Postcard style</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <div id="formats"></div><span id="dock-format" hidden></span>
+  <div class="label" data-ar="الخط">Typography</div><div class="chips" id="typefaces"></div>
+  <div class="label" data-ar="التفاصيل">Details</div><div class="chips" id="details"></div>
+</section><section class="sheet" role="dialog" id="sheet-share" aria-labelledby="title-share" hidden><header><h2 id="title-share" data-ar="تصدير">Export</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <button class="opt" id="get-png"><b data-ar="حفظ صورة">Save image</b><span class="meta" id="png-size"></span></button>
+  <button class="opt" id="get-video"><b data-ar="حفظ فيديو">Save video</b><span class="meta" id="video-type"></span></button>
+  <div class="row"><label><input type="checkbox" id="with-audio"><span data-ar="أصوات المدينة">City audio</span></label>
+  <select id="length" data-label="Clip duration|مدة المقطع"><option value="6" data-ar="٦ ثوانٍ">6 s</option><option value="10" data-ar="١٠ ثوانٍ">10 s</option><option value="15" data-ar="١٥ ثانية">15 s</option></select></div>
+  <div class="sep"></div>
+  <button class="opt" id="get-link"><b data-ar="نسخ رابط المشهد">Copy scene link</b><span class="meta">↗</span></button>
+  <button class="opt" id="get-embed"><b data-ar="نسخ كود التضمين">Copy embed code</b><span class="meta">&lt;/&gt;</span></button>
+</section><section class="sheet" role="dialog" id="sheet-wall" aria-labelledby="title-wall" hidden><header><h2 id="title-wall" data-ar="التطبيق والخلفية">Desktop & wallpaper</h2><button class="close" data-label="Close|إغلاق"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></header>
+  <button id="install" class="opt" hidden data-ar="تثبيت التطبيق">Install app</button>
+  <a class="opt" id="full" target="_blank" rel="noopener" data-ar="فتح خلفية متحركة">Open live wallpaper</a>
+  <button class="opt" id="wall-link"><b data-ar="نسخ رابط الخلفية">Copy wallpaper URL</b><span>↗</span></button>
+  <p data-ar="ثبّت التطبيق من قائمة المتصفح لو متاح. لتعيين خلفية سطح المكتب، أضف الرابط إلى Lively على ويندوز أو Plash على ماك.">Install from your browser menu where available. For a desktop background, paste the URL into Lively on Windows or Plash on macOS.</p>
+</section>
+<div id="announce" role="status" aria-live="polite"></div>
+<script src="js/locales.js"></script>
 <script>window.ATLAS_SCENE = { originY: 18, scale: 11, shadowX: 1.15, shadowY: -.3 };</script>
 <script src="js/engine.js"></script>
 <script src="js/scene.js"></script>
@@ -95,9 +121,13 @@
 <script src="js/cities/dubai.js"></script>
 <script src="js/cities/singapore.js"></script>
 <script src="js/cities/sydney.js"></script>
+<script src="js/cities/arab.js"></script>
+<script src="js/builder.js"></script>
+<script src="js/forecast.js"></script>
 <script src="js/bake.js"></script>
 <script src="js/weather.js"></script>
 <script src="js/life.js"></script>
+<script src="js/environment.js"></script>
 <script src="js/draw.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/share.js"></script>
