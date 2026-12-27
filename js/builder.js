@@ -52,7 +52,7 @@ const builder=(()=>{
     [...byId('tools').children].forEach((b,i)=>b.setAttribute('aria-pressed',String(tool===i)));
   }
   function redraw(){
-    refresh();resetLights();
+    refresh();
     const previous=look.city;setTargets();
     if(previous===look.city)bake();
   }
