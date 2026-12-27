@@ -98,11 +98,13 @@ function recall() { try { return JSON.parse(localStorage.getItem('samaa-atlas:pl
 function fitBig() {
   const span = nodes.bigname, room = nodes.big.clientWidth;
   if (!room) return;
+  lettering.title();
   span.style.fontSize = '100px';
 
   const cap=nodes.poster.dataset.format==='banner'?Math.min(nodes.poster.clientWidth*.077,nodes.poster.clientHeight*.14):nodes.poster.clientWidth*.14;
   const size=Math.min(94*room/Math.max(1,span.offsetWidth),cap);
   span.style.fontSize = size + 'px';
+  framing.apply();
 }
 let retryTimer=0,retries=0,requestId=0,weatherRequest;
 async function loadPlace(place) {
@@ -123,7 +125,7 @@ async function loadPlace(place) {
     nodes.region.textContent=[place.admin1,region].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
     nodes.native.textContent=arabic ? (cityName(place.name)!==place.name ? place.name : '') : NATIVE[cityFor(place)]||'';
     nodes.coords.textContent=Math.abs(place.latitude).toFixed(2)+'°'+(place.latitude>=0?'N':'S')+'  '+Math.abs(place.longitude).toFixed(2)+'°'+(place.longitude>=0?'E':'W');
-    [...nodes.quick.children].forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===cityName(place.name))));
+    places.render();
     fitBig();syncLab();setTargets();renderReadout();
   }
   if(!WX.data)setStatus(tr('Loading…','جارٍ التحميل…'));
@@ -176,6 +178,7 @@ function renderReadout() {
   byId('edition').textContent=lab||WX.labTime?tr('Preview','معاينة'):timeline.stamp?tr('Hourly','بالساعة'):cur?tr('Live','مباشر'):'';
   byId('live-chip').textContent=byId('edition').textContent||tr('Connecting','اتصال');
   byId('live-chip').dataset.live=String(!!cur&&!timeline.stamp&&!lab&&!WX.labTime);
+  lettering.reading();
   nodes.c.setAttribute('aria-label', cityName(name) + ' · ' + conditions(code) + (temp == null ? '' : ', ' + Math.round(temp) + ' °C'));
 }
 
@@ -202,7 +205,7 @@ function choose(k) {
   nodes.q.blur();
   closeSheets();
   builder.exit(); WX.lab = null; WX.labTime = null; timeline.stamp=null; timeline.project(); syncLab();
-  loadPlace({ name: p.name, admin1: p.admin1, country: p.country, latitude: p.latitude, longitude: p.longitude });
+  loadPlace(places.identify({name:p.name,admin1:p.admin1,country:p.country,countryCode:p.country_code,latitude:p.latitude,longitude:p.longitude}));
 }
 nodes.q.addEventListener('input', () => {
   clearTimeout(searchTimer);
@@ -228,12 +231,6 @@ nodes.q.addEventListener('keydown', e => {
   if (e.key === 'Escape') showResults([]);
 });
 nodes.search.addEventListener('submit', e => { e.preventDefault(); choose(active < 0 ? 0 : active); });
-for (const p of QUICK) {
-  const b = document.createElement('button');
-  b.type = 'button'; b.className = 'chip'; b.textContent = cityName(p.name); b.setAttribute('aria-pressed', 'false');
-  b.addEventListener('click', () => { builder.exit(); WX.lab = null; WX.labTime = null; timeline.stamp=null; timeline.project(); syncLab(); loadPlace(p); closeSheets(); });
-  nodes.quick.append(b);
-}
 // the lab: preview any sky over the current city, for showing what the square can do
 function labRow(id, entries, key) {
   const row = document.getElementById(id);
