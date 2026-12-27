@@ -45,8 +45,35 @@
     pin(x,y,13.4,1.85);
     street([[5,-4,4.9],[8,-4,4.3],[7,-.8,3.6],[-8,-4,3.25]]);
   }
+  function makkah(){
+    const black=[40,39,44],trim=[201,161,77];
+    box(-3.6,-3.6,0,2.2,2.2,.26,white);
+    box(-3.3,-3.3,.26,1.9,1.9,6.1,black);
+    for(const [z,d] of [[4.62,.43],[4.38,.1],[5.96,.11]])box(-3.34,-3.34,z,1.94,1.94,z+d,trim);
+    box(-1.98,1.94,1.14,-.82,2,3.6,gold);
+    box(-2.13,1.96,3.58,-.67,2.03,4,trim);
+    for(let i=-2.8;i<=1.8;i+=.65){
+      plot(i,1.96,4.06,rgb(...trim));plot(1.96,i,4.06,rgb(...trim));
+    }
+    for(const x of [-7.55,6.55]){
+      const y=-4.5;
+      for(const [z,w,h,c] of [[0,.75,3,stone],[3,.47,6.8,white],[5,.86,.37,stone],[7.9,.75,.35,stone],[9.5,.59,.31,stone],[9.8,.32,.82,white]])box(x-w,y-w,z,x+w,y+w,z+h,c);
+      pin(x,y,10.6,1);
+    }
+    for(let x=-7;x<7;x+=1.45){
+      box(x,-6.3,0,x+.24,-5.4,2.6,stone);
+      sphere(x+.7,-5.86,2.7,.68,white,'solid');
+    }
+    box(-7.3,-6.4,2.15,7.3,-5.34,2.6,white);
+    for(let i=0;i<40;i++){
+      const angle=i*.157,r=5.4+hash(i,4)*1.35,x=r*Math.cos(angle)-.7,y=r*.79*Math.sin(angle)-.7;
+      box(x-.116,y-.116,0,x+.116,y+.116,.48,white);
+      sphere(x,y,.55,.12,iron,'solid');
+    }
+  }
   const entries=[
     ['paris','Paris','France',48.8566,2.3522,'باريس','Eiffel Tower','برج إيفل',paris,true],
+    ['makkah','Makkah','Saudi Arabia',21.4225,39.8262,'مكة المكرمة','Kaaba','الكعبة المشرفة',makkah,false],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,build,water] of entries){
     cityNames[name]=native;
