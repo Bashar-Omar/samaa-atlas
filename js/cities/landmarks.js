@@ -71,9 +71,17 @@
       sphere(x,y,.55,.12,iron,'solid');
     }
   }
+  function pyramid(x,y,r){
+    for(let i=0;i<45;i++){
+      const w=r*(1-i/45),z=i*r*1.28/45;
+      box(x-w,y-w,z,x+w,y+w,z+r*1.28/45,i%5?sand:[212,172,114]);
+    }
+  }
+  function giza(){pyramid(-3,-2,4.68);pyramid(4.95,-2.9,3.15);pyramid(5.7,3.4,2.14);}
   const entries=[
     ['paris','Paris','France',48.8566,2.3522,'باريس','Eiffel Tower','برج إيفل',paris,true],
     ['makkah','Makkah','Saudi Arabia',21.4225,39.8262,'مكة المكرمة','Kaaba','الكعبة المشرفة',makkah,false],
+    ['giza','Giza','Egypt',29.9792,31.1342,'الجيزة','Giza pyramids','أهرامات الجيزة',giza,false],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,build,water] of entries){
     cityNames[name]=native;
