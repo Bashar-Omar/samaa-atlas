@@ -23,9 +23,13 @@ const T = { cloud: 0, rain: 0, drizzle: 0, snow: 0, fog: 0, storm: 0, wind: 2, w
 const V = { ...T };
 const minutesOf = iso => { const m = /T(\d\d):(\d\d)/.exec(iso || ''); return m ? +m[1] * 60 + +m[2] : null; };
 function localNow() {
+  if(timeline.stamp) {
+    const stamp=timeline.stamp;
+    return {minutes:minutesOf(stamp),month:+stamp.slice(5,7)-1,date:stamp.slice(0,10),text:stamp.slice(11,16)};
+  }
   const off = WX.data ? WX.data.utc_offset_seconds : -new Date().getTimezoneOffset() * 60;
   const d = new Date(Date.now() + off * 1000);
-  const date = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][d.getUTCMonth()];
+  const date = d.toISOString().slice(0,10);
   return { minutes: d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60, month: d.getUTCMonth(), date, text: String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0') };
 }
 function sunTimes() {
@@ -68,7 +72,7 @@ function setTargets() {
   if (T.temp > 4 && kind !== 'snow') T.cover = Math.min(T.cover, clamp(depth * 6, 0, .6));
   T.smoke = T.temp < 14 ? clamp((14 - T.temp) / 12, .25, 1) : 0;
   const lat = WX.place ? WX.place.latitude : 43;
-  const next = { season: season(localNow().month, lat), tropical: Math.abs(lat) < 27, city: cityFor(WX.place) };
+  const next = { season: season(localNow().month, lat), tropical: Math.abs(lat) < 27, city: builder.enabled ? 'studio' : cityFor(WX.place) };
   if (lab && (lab.code >= 71 && lab.code <= 86) && !next.tropical) next.season = 'winter';
   if (next.season !== look.season || next.tropical !== look.tropical || next.city !== look.city) { look = next; bake(); }
 }
@@ -88,52 +92,59 @@ function ease1(dt) {
 const nodes = Object.fromEntries(['poster', 'big', 'bigname', 'region', 'native', 'coords', 'date', 'temp', 'clock', 'cond', 'wind', 'arrow', 'clouds', 'humid', 'sun', 'feels', 'tempF', 'q', 'results', 'search', 'status', 'quick', 'sound', 'c'].map(id => [id, document.getElementById(id)]));
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function setStatus(text) { nodes.status.textContent = text || ''; }
-function remember(place) { try { localStorage.setItem('samaa-atlas:place', JSON.stringify(place)); } catch { /* remembering the city is a convenience */ } }
+function remember(place) { if(place.auto || embedded) return; try { localStorage.setItem('samaa-atlas:place', JSON.stringify(place)); } catch { /* remembering the city is a convenience */ } }
 function recall() { try { return JSON.parse(localStorage.getItem('samaa-atlas:place')); } catch { return null; } }
 // the city name spans the poster edge to edge, whatever its length
 function fitBig() {
   const span = nodes.bigname, room = nodes.big.clientWidth;
   if (!room) return;
   span.style.fontSize = '100px';
-  document.getElementById('dock').style.width = nodes.poster.offsetWidth + 'px';
-  const size = Math.min(99 * room / span.offsetWidth, nodes.poster.clientWidth * .32);
+
+  const size = Math.min(94 * room / Math.max(1,span.offsetWidth), nodes.poster.clientWidth * (nodes.poster.dataset.format==='banner' ? .077 : .14));
   span.style.fontSize = size + 'px';
 }
-let retryTimer = 0, retries = 0;
+let retryTimer=0,retries=0,requestId=0,weatherRequest;
 async function loadPlace(place) {
-  WX.place = place;
-  selectStation(place);
-  nodes.bigname.textContent = place.name;
-  nodes.region.textContent = [place.admin1, place.country].filter((v, k, a) => v && a.indexOf(v) === k).join(', ');
-  nodes.native.textContent = NATIVE[cityFor(place)] || '';
-  nodes.coords.textContent = Math.abs(place.latitude).toFixed(2) + '°' + (place.latitude >= 0 ? 'N' : 'S') + '  ' + Math.abs(place.longitude).toFixed(2) + '°' + (place.longitude >= 0 ? 'E' : 'W');
-  fitBig();
-  syncLab();
-  document.getElementById('dock-city').textContent = place.name;
-  [...nodes.quick.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === place.name)));
+  const id=++requestId;
+  weatherRequest?.abort();
+  weatherRequest=new AbortController();
+  const controller=weatherRequest;
   clearTimeout(retryTimer);
-  if (!WX.data || WX.dataFor !== place) { WX.data = null; renderReadout(); }
-  setStatus('Loading…');
-  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude + '&longitude=' + place.longitude +
-    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,snow_depth' +
-    '&daily=sunrise,sunset&timezone=auto&forecast_days=1&wind_speed_unit=ms';
+  if(WX.place!==place){
+    retries=0;
+    timeline.reset();
+    resetLights();
+    WX.place=place;
+    nodes.bigname.textContent=cityName(place.name);
+    byId('dock-city').textContent=cityName(place.name);
+    const region=tr(place.country,countries[place.country]||place.country);
+    nodes.region.textContent=[place.admin1,region].filter((v,i,a)=>v&&a.indexOf(v)===i).join(' · ');
+    nodes.native.textContent=arabic ? (cityName(place.name)!==place.name ? place.name : '') : NATIVE[cityFor(place)]||'';
+    nodes.coords.textContent=Math.abs(place.latitude).toFixed(2)+'°'+(place.latitude>=0?'N':'S')+'  '+Math.abs(place.longitude).toFixed(2)+'°'+(place.longitude>=0?'E':'W');
+    [...nodes.quick.children].forEach(b=>b.setAttribute('aria-pressed',String(b.textContent===cityName(place.name))));
+    fitBig();syncLab();setTargets();renderReadout();
+  }
+  if(!WX.data)setStatus(tr('Loading…','جارٍ التحميل…'));
+  const timeout=setTimeout(()=>controller.abort(),12000);
   try {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(res.status);
-    const data = await res.json();
-    if (WX.place !== place) return;
-    WX.data = data;
-    WX.dataFor = place;
-    WX.fetchedAt = Date.now();
-    retries = 0;
-    remember(place);
-    setStatus('');
-    setTargets();
-    renderReadout();
-  } catch {
-    if (WX.place !== place) return;
-    setStatus('Offline · retrying');
-    retryTimer = setTimeout(() => loadPlace(place), Math.min(60, 5 * 2 ** retries++) * 1000);
+    const res=await fetch(outlookURL(place),{signal:controller.signal});
+    if(!res.ok)throw Error(res.status);
+    const raw=await res.json();
+    if(id!==requestId)return;
+    timeline.accept(raw);
+    if(!embedded && query.has('at') && !WX.linkChecked) {
+      WX.linkChecked=true;
+      if(raw.hourly.time.includes(query.get('at'))){timeline.stamp=query.get('at');timeline.project();}
+    }
+    WX.fetchedAt=Date.now();retries=0;
+    remember(place);setStatus('');setTargets();syncLab();renderReadout();renderDays();
+  } catch(err) {
+    if(id!==requestId)return;
+    setStatus(WX.data?tr('Last update','آخر قراءة'):tr('Retrying…','إعادة اتصال…'));
+    retryTimer=setTimeout(()=>loadPlace(place),Math.min(180,10*2**retries++)*1000);
+  } finally {
+    clearTimeout(timeout);
+    if(id===requestId)weatherRequest=null;
   }
 }
 let arrowAngle = 180;
@@ -148,18 +159,22 @@ function renderReadout() {
   nodes.tempF.textContent = temp == null ? '' : Math.round(temp * 9 / 5 + 32) + ' °F';
   // until the city's own reading arrives there is no honest local time, sky or sun to show
   nodes.clock.textContent = WX.labTime ? String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0') : cur ? now.text : '--:--';
-  nodes.cond.textContent = cur || lab ? label + (lab || WX.labTime ? ' · preview' : '') : '—';
+  nodes.cond.textContent = cur || lab ? conditions(code) : '—';
   const name = WX.place ? WX.place.name : 'the city';
-  nodes.wind.textContent = wind == null ? '—' : COMPASS[Math.round(dir / 45) % 8] + ' ' + Math.round(wind) + ' m/s';
+  nodes.wind.textContent = wind == null ? '—' : tr(COMPASS,['ش','ش ق','ق','ج ق','ج','ج غ','غ','ش غ'])[Math.round(dir / 45) % 8] + ' ' + Math.round(wind) + tr(' m/s',' م/ث');
   arrowAngle = dir + 180;
   nodes.arrow.style.transform = 'rotate(' + arrowAngle + 'deg)'; // the arrow points where the wind blows to
   nodes.clouds.textContent = lab ? Math.round(T.cloud * 100) + '%' : cur ? cur.cloud_cover + '%' : '—';
   nodes.humid.textContent = cur ? cur.relative_humidity_2m + '%' : '—';
   const { rise, set } = sunTimes(), hm = v => String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(Math.round(v % 60)).padStart(2, '0');
   nodes.sun.textContent = WX.data ? hm(rise) + '–' + hm(set) : '—';
-  nodes.feels.textContent = cur && !lab ? 'Feels like ' + Math.round(cur.apparent_temperature) + '°' : '';
-  nodes.date.textContent = now.date;
-  nodes.c.setAttribute('aria-label', name + ': ' + label + (temp == null ? '' : ', ' + Math.round(temp) + ' °C'));
+  nodes.feels.textContent = cur && !lab ? tr('Feels like ','المحسوسة ') + Math.round(cur.apparent_temperature) + '°' : '';
+  nodes.date.textContent = dateLabel(now.date);
+  nodes.date.dir = tr('ltr','rtl');
+  byId('edition').textContent=lab||WX.labTime?tr('Preview','معاينة'):timeline.stamp?tr('Hourly','بالساعة'):cur?tr('Live','مباشر'):'';
+  byId('live-chip').textContent=byId('edition').textContent||tr('Connecting','اتصال');
+  byId('live-chip').dataset.live=String(!!cur&&!timeline.stamp&&!lab&&!WX.labTime);
+  nodes.c.setAttribute('aria-label', cityName(name) + ' · ' + conditions(code) + (temp == null ? '' : ', ' + Math.round(temp) + ' °C'));
 }
 
 /* ---------- search ---------- */
@@ -184,17 +199,18 @@ function choose(k) {
   nodes.q.value = '';
   nodes.q.blur();
   closeSheets();
-  WX.lab = null; WX.labTime = null; syncLab();
+  builder.exit(); WX.lab = null; WX.labTime = null; timeline.stamp=null; timeline.project(); syncLab();
   loadPlace({ name: p.name, admin1: p.admin1, country: p.country, latitude: p.latitude, longitude: p.longitude });
 }
 nodes.q.addEventListener('input', () => {
   clearTimeout(searchTimer);
+  const token=++searchToken;
   const text = nodes.q.value.trim();
   if (text.length < 2) { showResults([]); return; }
   searchTimer = setTimeout(async () => {
-    const token = ++searchToken;
+
     try {
-      const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=' + encodeURIComponent(text));
+      const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=' + tr('en','ar') + '&format=json&name=' + encodeURIComponent(text));
       const data = await res.json();
       if (token === searchToken) showResults(data.results || []);
     } catch { if (token === searchToken) showResults([]); }
@@ -212,8 +228,8 @@ nodes.q.addEventListener('keydown', e => {
 nodes.search.addEventListener('submit', e => { e.preventDefault(); choose(active < 0 ? 0 : active); });
 for (const p of QUICK) {
   const b = document.createElement('button');
-  b.type = 'button'; b.className = 'chip'; b.textContent = p.name; b.setAttribute('aria-pressed', 'false');
-  b.addEventListener('click', () => { WX.lab = null; WX.labTime = null; syncLab(); loadPlace(p); closeSheets(); });
+  b.type = 'button'; b.className = 'chip'; b.textContent = cityName(p.name); b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => { builder.exit(); WX.lab = null; WX.labTime = null; timeline.stamp=null; timeline.project(); syncLab(); loadPlace(p); closeSheets(); });
   nodes.quick.append(b);
 }
 // the lab: preview any sky over the current city, for showing what the square can do
@@ -221,7 +237,7 @@ function labRow(id, entries, key) {
   const row = document.getElementById(id);
   for (const [name, value] of entries) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.value = value == null ? '' : value;
+    b.type = 'button'; b.className = 'chip'; b.textContent = tr(name,skyLabels[name]); b.dataset.value = value == null ? '' : value;
     b.addEventListener('click', () => { WX[key] = value; syncLab(); setTargets(); renderReadout(); });
     row.append(b);
   }
@@ -234,6 +250,7 @@ function syncLab() {
   document.getElementById('dock-sky').textContent = !preview ? 'Live' : [WX.lab && w ? w.textContent : '', WX.labTime && t ? t.textContent : ''].filter(Boolean).join(' · ');
 }
 // the public set of skies; the rest of LAB still works through the url
+const skyLabels={Live:'مباشر',Clear:'صافٍ',Heat:'حر',Cloudy:'غيوم',Fog:'ضباب',Rain:'مطر',Storm:'عاصفة',Snow:'ثلج',Now:'الآن',Dawn:'فجر',Noon:'ظهر',Dusk:'غروب',Night:'ليل'};
 labRow('lab-weather', [['Live', null], ['Clear', 'clear'], ['Heat', 'heat'], ['Cloudy', 'cloudy'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'snow']], 'lab');
 labRow('lab-time', [['Now', null], ['Dawn', 'rise'], ['Noon', 'noon'], ['Dusk', 'set'], ['Night', 'night']], 'labTime');
 syncLab();
