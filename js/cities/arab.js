@@ -1,0 +1,80 @@
+'use strict';
+// Compose the silhouettes in world coordinates so rain, shadows and lighting use the same depth buffer.
+(() => {
+  const sand=[219,181,126], lime=[231,215,184], gold=[244,178,59], clay=[172,91,60], blue=[55,121,151], glass=[95,145,170], black=[52,56,64];
+  function drum(x,y,z,h,r,color,top=r) {
+    const palette=rampOf(color);
+    for(let t=0;t<=h;t+=.055) {
+      const radius=lerp(r,top,t/h);
+      for(let a=0;a<6.29;a+=.08/Math.max(radius,.1))
+        plot(x+radius*Math.cos(a),y+radius*Math.sin(a),z+t,palette[Math.round(2-Math.cos(a))]);
+    }
+    for(let a=-top;a<=top;a+=.06)for(let b=-top;b<=top;b+=.06)
+      if(a*a+b*b<=top*top)plot(x+a,y+b,z+h,palette[3]);
+  }
+  function dome(x,y,z,r,c) {
+    sphere(x,y,z,r,c,'solid');
+    drum(x,y,z-.65*r,.7*r,r*1.04,lime);
+    drum(x,y,z+r,.9,.08,gold,.03);
+    sphere(x,y,z+r+.68,.16,gold,'solid');
+  }
+  function minaret(x,y,h,c){
+    drum(x,y,0,h,.53,lime,.35);
+    for(const k of [.6,.78])drum(x,y,h*k,.3,.67,sand);
+    drum(x,y,h,1.9,.53,c,.03);
+    plotLit(x,y,h+1.9,rgb(254,195,94),PROP_WARM);
+  }
+  function homes(xs,colors,roof=false) {
+    xs.forEach(([x,y,h,w=3],i)=>{
+      block(x-w/2,y-1.4,x+w/2,y+1.4,h,colors[i%colors.length],{id:60+i*8,seed:40+i,ww:.18,gap:.65,wh:.43});
+      if(roof)for(let j=0;j<6;j++)box(x-w/2+j*.18,y-1.45+j*.18,h+j*.17,x+w/2-j*.18,y+1.45-j*.18,h+j*.17+.18,clay,250);
+      else box(x-w/2-.1,y-1.5,h,x+w/2+.1,y+1.5,h+.16,lime);
+    });
+  }
+  function crenels(x,y,z,w,c){
+    for(let a=0;a<w;a+=.65)box(x+a,y,z,x+a+.35,y+.38,z+.6,c);
+  }
+  const cities=[
+    ['aleppo','Aleppo','Syria',36.2021,37.1343,'حلب','Citadel of Aleppo','قلعة حلب',false,()=>{
+      drum(-2,-2,0,3.3,6,sand,4.8);
+      drum(-2,-2,3.2,2.5,4.8,lime);
+      for(let k=0;k<36;k++){
+        const a=k*Math.PI/18;
+        drum(-2+4.55*Math.cos(a),-2+4.55*Math.sin(a),5.65,.5,.23,lime);
+      }
+      block(-3,-1,.4,2.9,8.4,sand,{brick:false,ww:.09});
+      crenels(-3,2.6,8.4,3.4,sand);
+      box(-2,2.9,2.65,-.6,3,5.05,black);
+      sphere(-1.3,3,5,.68,black,'solid');
+      for(let k=0;k<7;k++){
+        const y=3+k*.68,z=2.85-k*.38;
+        box(-2.2,y,z-.28,-.38,y+.7,z,lime);
+        box(-2,y,0,-.58,y+.34,z,sand);
+      }
+      minaret(-4,-4,9,sand);
+      homes([[5,-4,2.7],[8.4,-4,3.5],[7,-.5,2.8],[-8,-2,2.6]],[sand,lime]);
+    }],
+  ];
+  for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
+    const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
+    const paving=id==='riyadh'?[221,179,123]:[213,197,168];
+    const sea=[[24,90,120],[34,120,151],[54,157,175],[138,198,195]];
+    registerCity(id,{name,country,at:[lat,lon],native,landmark:tr(en,ar),tree:null,layout:{
+      scale:9.15,lift:32,lamps,inside:islandInside(12.4,8.4),
+      ground(x,y,ix,iy,i){
+        if(!onIsland(x,y,ix,iy,12.4,8.4))return 0;
+        if(water && y>4.3){kinds[i]=KIND_WATER;return tone4(sea,.22+noise(x*.5,y*2)*.5,ix,iy);}
+        return slabs(x,y,ix,iy,paving,1.32);
+      },
+      build(){
+        build();
+        for(const l of lamps)streetLamp(l,0);
+        for(const x of [-9.5,9.6]) {
+          if(['riyadh','baghdad','alexandria'].includes(id))growPalm(x,1.6,.98,21+(x>0));
+          else growSeasonTree(x,1.6,.63,look.season,74+(x>0));
+        }
+      },
+      kid:{x:4.1,y:3},pigeons:[[3,2.7,1],[3.6,3,.5]],paths:[{pts:[[-9,2.6],[9,2.6]],lanes:1,share:1}]
+    }});
+  }
+})();
