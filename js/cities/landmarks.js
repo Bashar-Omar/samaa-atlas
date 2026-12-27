@@ -1,0 +1,73 @@
+'use strict';
+// Landmark silhouettes are built in the same projection as windows, trees and rain.
+(()=>{
+  const stone=[228,216,187],sand=[222,182,118],white=[245,238,221],iron=[92,76,70],gold=[243,191,75],blue=[51,125,162];
+  function beam(a,b,r,color) {
+    const steps=Math.ceil(Math.hypot(...b.map((v,i)=>v-a[i]))*12);
+    for(let n=0;n<=steps;n++) {
+      const [x,y,z]=a.map((v,i)=>lerp(v,b[i],n/steps));
+      box(x-r,y-r,z,x+r,y+r,z+r*1.5,color);
+    }
+  }
+  function pin(x,y,z,h){
+    box(x-.085,y-.085,z,x+.085,y+.085,z+h,gold);
+    sphere(x,y,z+h,.19,gold,'solid');
+    plotLit(x,y,z+h+.16,rgb(...gold),PROP_WARM);
+  }
+  function street(xs){
+    xs.forEach(([x,y,h],i)=>{
+      block(x-1.32,y-1.25,x+1.32,y+1.25,h,i%2?stone:white,{seed:i,id:30*i});
+      box(x-1.42,y-1.35,h,x+1.42,y+1.35,h+.37,iron);
+    });
+  }
+  function paris(){
+    const x=-2,y=-2;
+    const tiers=[[0,3.2],[4,1.61],[7,1.03],[13.2,.35]];
+    for(const a of [-1,1])for(const b of [-1,1]){
+      const leg=(r,z)=>[x+a*r,y+b*r,z];
+      for(let i=1;i<tiers.length;i++){
+        const [z,r]=tiers[i-1],[top,t]=tiers[i];
+        beam(leg(r,z),leg(t,top),.29/i,iron);
+        const n=i===1?1:3;
+        for(let j=0;j<n;j++){
+          const low=leg(lerp(r,t,j/n),lerp(z,top,j/n));
+          const high=leg(lerp(r,t,(j+1)/n),lerp(z,top,(j+1)/n));
+          if(i===1){low[2]=3;low[0]=x+a*1.96;low[1]=y+b*1.96;}
+          if(b===1)beam(low,[2*x-high[0],high[1],high[2]],.078,iron);
+          if(a===1)beam(low,[high[0],2*y-high[1],high[2]],.078,iron);
+        }
+      }
+    }
+    for(const [z,r] of tiers.slice(1)){
+      box(x-r-.48,y-r-.48,z-.22,x+r+.48,y+r+.48,z+.2,iron);
+      for(let i=-r;i<=r;i+=.38)plotLit(x+i,y+r+.5,z,rgb(...gold),PROP_WARM);
+    }
+    pin(x,y,13.4,1.85);
+    street([[5,-4,4.9],[8,-4,4.3],[7,-.8,3.6],[-8,-4,3.25]]);
+  }
+  const entries=[
+    ['paris','Paris','France',48.8566,2.3522,'باريس','Eiffel Tower','برج إيفل',paris,true],
+  ];
+  for(const [id,name,country,lat,lon,native,en,ar,build,water] of entries){
+    cityNames[name]=native;
+    const marble=id==='makkah',desert=id==='giza';
+    const lamps=marble||desert?[]:[-8.2,8.2].map(x=>({x,y:2.88,z:3.3,base:0}));
+    registerCity(id,{name,country,at:[lat,lon],native,landmark:tr(en,ar),tree:null,layout:{
+      scale:9.9,lift:32,lamps,inside:islandInside(12,8.5),
+      ground(x,y,ix,iy,i){
+        if(!onIsland(x,y,ix,iy,12,8.5))return 0;
+        if(water&&y>4.4){kinds[i]=KIND_WATER;return tone4([[24,90,120],[34,120,151],[54,157,175],[138,198,195]],.25+noise(x*.4,y*2)*.5,ix,iy);}
+        return slabs(x,y,ix,iy,marble?white:desert?sand:stone,desert?12:1.4);
+      },
+      build(){
+        build();
+        for(const l of lamps)streetLamp(l,0);
+        if(!marble)for(const x of [-9,9]){
+          if(id==='paris')growSeasonTree(x,1,.87,look.season,56+x);
+          else growPalm(x,1.9,.95,77+x);
+        }
+      },
+      kid:marble?null:{x:3,y:3.2},pigeons:[],paths:[{pts:[[-7,marble?5.7:2.9],[7,marble?5.7:2.9]],lanes:1,share:1}]
+    }});
+  }
+})();
