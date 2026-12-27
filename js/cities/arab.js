@@ -54,6 +54,18 @@
       minaret(-4,-4,9,sand);
       homes([[5,-4,2.7],[8.4,-4,3.5],[7,-.5,2.8],[-8,-2,2.6]],[sand,lime]);
     }],
+    ['damascus','Damascus','Syria',33.511,36.306,'دمشق','Umayyad Mosque','الجامع الأموي',false,()=>{
+      block(-7,-6,4,.8,3.4,lime,{ww:.14,brick:false});
+      for(let x=-6.5;x<4;x+=1.1){
+        box(x,.82,.2,x+.65,.92,2,black);sphere(x+.33,.93,2,.34,black,'solid');
+      }
+      for(let k=0;k<8;k++)box(-7,-5.95+k*.38,3.4+k*.17,4,.85-k*.38,3.6+k*.17,[107,116,116]);
+      drum(-2,-2,4,2,1.96,lime);
+      dome(-2,-2,6,1.8,[103,139,142]);
+      minaret(-6,-.5,8.8,[70,124,101]);minaret(3.5,-5,9.9,[70,124,101]);
+      homes([[7,-3,3],[-9,.4,2.3],[8,.5,2.5]],[sand,lime],true);
+      drum(1,4.5,0,.38,1.5,lime);drum(1,4.5,.39,.05,1.33,blue);drum(1,4.5,.42,.83,.24,sand);
+    }],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
     const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
