@@ -67,6 +67,7 @@ function paintText(ctx, root, pr) {
     if (!text.trim()) continue;
     const el = node.parentElement, cs = getComputedStyle(el);
     if (cs.visibility === 'hidden' || !el.getClientRects().length) continue;
+    if(lettering.paint(el,ctx,pr))continue;
     ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
     ctx.fillStyle = cs.color;
     ctx.textBaseline = 'alphabetic';
@@ -244,6 +245,7 @@ function sceneParams(){
   const q=new URLSearchParams();
   placeQuery(q);
   q.set('lang',tr('en','ar'));
+  q.set('zoom',framing.value);
   q.set('font',document.body.dataset.font);
   q.set('detail',nodes.poster.classList.contains('minimal')?'minimal':'full');
   if(builder.enabled)q.set('map',builder.map);
