@@ -10,8 +10,8 @@ if (wallpaper) document.body.classList.add('wallpaper');
 if (params.get('clock') === '0') document.body.classList.add('noclock');
 if (PEOPLE_MODES.includes(params.get('people'))) people = params.get('people');
 if (!embedded) {
-  if (params.get('w') in LAB) WX.lab = params.get('w');
-  if (params.get('t') in LAB_TIMES) WX.labTime = LAB_TIMES[params.get('t')];
+  if (Object.hasOwn(LAB,params.get('w'))) WX.lab = params.get('w');
+  if (Object.hasOwn(LAB_TIMES,params.get('t'))) WX.labTime = LAB_TIMES[params.get('t')];
 }
 let savedFormat = null;
 try { savedFormat = localStorage.getItem('samaa-atlas:format'); } catch { /* a convenience only */ }
@@ -28,10 +28,17 @@ const askedLat = parseFloat(params.get('lat')), askedLon = parseFloat(params.get
 const asked = isFinite(askedLat) && isFinite(askedLon) && Math.abs(askedLat) <= 90 && Math.abs(askedLon) <= 180
   ? { name: (params.get('name') || 'Here').slice(0, 60), country: (params.get('country') || '').slice(0, 60), latitude: askedLat, longitude: askedLon }
   : QUICK.find(q => q.name.toLowerCase() === (params.get('city') || '').toLowerCase());
-loadPlace(asked || (params.get('city') ? QUICK[0] : recall() || QUICK[0]));
-setInterval(() => { if (WX.place && Date.now() - WX.fetchedAt > 10 * 60e3) loadPlace(WX.place); renderReadout(); }, 30e3);
+const savedPlace=recall();
+if(asked || embedded || params.has('city'))loadPlace(asked||QUICK[0]);
+else if(savedPlace?.name && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude))loadPlace(savedPlace);
+else autoCity();
+setInterval(() => {
+  if(!weatherRequest&&!retries&&WX.place&&Date.now()-WX.fetchedAt>10*60e3)loadPlace(WX.place);
+  renderReadout();
+},30000);
 let last = performance.now();
 function frame(now) {
+  if (now-last < (STILL && !recording ? 100 : 32)) return requestAnimationFrame(frame);
   const dt = Math.min(.05, (now - last) / 1000);
   last = now;
   updateSun();
