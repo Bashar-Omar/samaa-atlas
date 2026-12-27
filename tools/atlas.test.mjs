@@ -73,3 +73,53 @@ test('Stale links cannot select another day and a new city clears the old weathe
   assert.equal(WX.data,null);
   assert.throws(()=>model.accept({}),/Invalid forecast/);
 });
+
+test('City framing keeps the entire silhouette inside its slot at every zoom',()=>{
+  const context={};
+  const src=readFileSync(new URL('../js/framing.js',import.meta.url),'utf8');
+  vm.runInNewContext(src.split('const framing=')[0],context);
+  const layer={x:15,y:120,width:380,height:295};
+  const bounds={left:.13,right:.87,top:.19,bottom:.85};
+  for(const height of [130,220,480]){
+    const frame={x:10,y:90,width:410,height};
+    for(const request of [-1,75,100,130,200,NaN]){
+      const {scale,dx,dy,value,max}=context.cityFrame(bounds,frame,layer,request);
+      assert.ok(75<=value && value<=max && max<=155);
+      for(const side of [bounds.left,bounds.right]){
+        const x=layer.x+dx+layer.width*(.5+(side-.5)*scale);
+        assert.ok(x>=frame.x-1e-6 && x<=frame.x+frame.width+1e-6);
+      }
+      for(const side of [bounds.top,bounds.bottom]){
+        const y=layer.y+dy+layer.height*(.5+(side-.5)*scale);
+        assert.ok(y>=frame.y-1e-6 && y<=frame.y+frame.height+1e-6);
+      }
+    }
+  }
+});
+import sky from '../api/sky.js';
+async function terminal(city){
+  const res={code:200,status(n){this.code=n;return this},setHeader(k,v){this[k]=v},end(body){this.body=body}};
+  await sky({query:{city}},res);
+  return res;
+}
+test('Terminal handles time zones and includes only printable text',async t=>{
+  t.mock.method(globalThis,'fetch',async url=>{
+    assert.equal(new URL(url).hostname,'api.open-meteo.com');
+    return {ok:true,json:async()=>({...forecast(),timezone:'Africa/Cairo',
+      current:{temperature_2m:26,weather_code:61,wind_speed_10m:9,time:'2026-12-27T11:15'},
+      hourly:{...forecast().hourly,weather_code:Array(168).fill(2)}})};
+  });
+  const r=await terminal('cairo');
+  assert.match(r.body,/CAIRO/);assert.match(r.body,/Rain  26 C/);
+  assert.match(r.body,/12:00 +15:00 +18:00 +21:00/);
+  assert.doesNotMatch(r.body,/[^\x20-\x7e\n]/);
+  assert.match(r['Content-Type'],/text\/plain/);
+});
+test('Terminal rejects malformed parameters and reports outages without invented readings',async t=>{
+  t.mock.method(globalThis,'fetch',async()=>{throw Error('offline')});
+  for(const city of ['constructor','cairo;echo','generic,20,185','cairo\n', ['cairo']]){
+    assert.equal((await terminal(city)).code,400);
+  }
+  assert.equal(globalThis.fetch.mock.callCount(),0);
+  assert.match((await terminal('makkah')).body,/Weather unavailable/);
+});
