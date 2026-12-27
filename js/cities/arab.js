@@ -106,6 +106,18 @@
       homes([[5,-5,2],[8.4,-4,3],[7,.4,2]],[lime,sand]);
       for(const x of [-9,-7,5,8])drum(x,3.8,0,4,.8,[64,98,67],.08);
     }],
+    ['alexandria','Alexandria','Egypt',31.2,29.9187,'الإسكندرية','Citadel of Qaitbay','قلعة قايتباي',true,()=>{
+      block(-6,-5,2,1.6,6.1,lime,{ww:.1,wh:.56,gap:1.55,brick:false});
+      crenels(-6,1.3,6.1,8,lime);
+      box(-3,1.61,0,-1.3,1.68,2.1,black);
+      for(const x of [-6,2])for(const y of [-5,1.6]){
+        drum(x,y,0,6.8,.97,sand);drum(x,y,6.7,.6,1.18,lime);
+        for(let k=0;k<8;k++)drum(x+Math.cos(k*.785),y+Math.sin(k*.785),7.25,.44,.21,lime);
+      }
+      box(-2,-2,6,-1.9,-1.9,10,black);
+      for(let k=0;k<3;k++)box(-2,-2,9+k*.3,-.25,-1.92,9.3+k*.3,[black,lime,clay][k]);
+      homes([[5,-3,2.3],[8.6,-3,1.8]],[sand,lime]);
+    }]
   ];
   for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
     const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
