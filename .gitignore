@@ -3,3 +3,9 @@ node_modules/
 .DS_Store
 Thumbs.db
 docs/
+.env
+.env.*
+!.env.example
+.vercel/
+*.pem
+*.key
