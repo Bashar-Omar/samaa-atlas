@@ -147,3 +147,33 @@ document.getElementById('get-png').addEventListener('click', async e => {
   out.toBlob(blob => { save(blob, fileName('png')); flashDone(button, 'Saved'); }, 'image/png');
 });
 // a video: the same painter runs every frame for six seconds while the page keeps animating
+const VIDEO_TYPES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+const videoType = window.MediaRecorder ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null;
+const videoButton = document.getElementById('get-video');
+document.getElementById('video-type').textContent = videoType ? '6 s' : 'Unavailable';
+if (!videoType) videoButton.disabled = true;
+let recording = null;
+videoButton.addEventListener('click', async () => {
+  if (recording || !videoType) return;
+  const out = exportCanvas(), ctx = out.getContext('2d'), span = videoButton.querySelector('span'), before = span.textContent;
+  await document.fonts.ready;
+  paintPoster(ctx, out.width);
+  const stream = out.captureStream(30), rec = new MediaRecorder(stream, { mimeType: videoType, videoBitsPerSecond: 12e6 }), chunks = [];
+  rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
+  rec.onstop = () => {
+    recording = null; videoButton.disabled = false; span.textContent = before;
+    save(new Blob(chunks, { type: videoType.split(';')[0] }), fileName(videoType.startsWith('video/mp4') ? 'mp4' : 'webm'));
+    flashDone(videoButton, 'Saved');
+  };
+  recording = { ctx, w: out.width, ends: performance.now() + 6000 };
+  videoButton.disabled = true;
+  rec.start();
+  const tick = () => {
+    const left = Math.ceil((recording.ends - performance.now()) / 1000);
+    if (left <= 0) { rec.stop(); return; }
+    span.textContent = left + ' s';
+    setTimeout(tick, 250);
+  };
+  tick();
+});
+// links: a quick city by name, any other place by its coordinates
