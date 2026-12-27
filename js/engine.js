@@ -304,3 +304,65 @@ function flushShadows() {
     if (a[2] < .25) castShadow(a[0], a[1], 0, .2, 2, 0); // contact under the feet
   }
 }
+function drawDots(points, color) {
+  for (const [sx, sy] of points) {
+    const ix = sx | 0, iy = sy | 0;
+    if (ix >= 0 && iy >= 0 && ix < W && iy < H) pix[iy * W + ix] = color;
+  }
+}
+const ARROW = [
+  '....ooooo....',
+  '....oXXXo....',
+  '....oXXXo....',
+  '....oXXXo....',
+  'oooooXXXooooo',
+  'oXXXXXXXXXXXo',
+  '.oXXXXXXXXXo.',
+  '..oXXXXXXXo..',
+  '...oXXXXXo...',
+  '....oXXXo....',
+  '.....oXo.....',
+  '......o......',
+];
+const INK = rgb(28, 27, 25), SIGNAL = rgb(255, 214, 10), PAPER = rgb(255, 255, 255);
+// A white border keeps signals legible against detailed backgrounds.
+function haloDots(points) {
+  const halo = [];
+  for (const [x, y] of points) for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) halo.push([x + dx, y + dy]);
+  drawDots(halo, PAPER);
+}
+// Anchor the animated arrow tip at the projected screen position.
+function drawArrow(sx, sy, time) {
+  const bob = STILL ? 0 : Math.floor(time * 3) % 2 * 2;
+  const left = Math.round(sx) - 6, top = Math.round(sy) - ARROW.length - bob;
+  const ink = [], fill = [];
+  ARROW.forEach((row, y) => [...row].forEach((cell, x) => {
+    if (cell === 'o') ink.push([left + x, top + y]);
+    if (cell === 'X') fill.push([left + x, top + y]);
+  }));
+  haloDots(ink);
+  drawDots(ink, INK);
+  drawDots(fill, SIGNAL);
+}
+function fit() {
+  const dpr = window.devicePixelRatio || 1;
+  const fitScale = Math.min(innerWidth / W, (innerHeight - 40) / H);
+  const scale = Math.max(1, Math.floor(fitScale * dpr)) / dpr;
+  canvas.style.width = W * scale + 'px';
+  canvas.style.height = H * scale + 'px';
+}
+// Rebuild the static layers after a change in camera position or zoom.
+function setCamera(scale, cx, cy, lift = 0) {
+  S = scale;
+  GRADIENT_Y = COS / (S * SIN);
+  OX = W / 2 - (cx - cy) / R2 * S;
+  OY = H / 2 + lift - (cx + cy) / R2 * SIN * S;
+}
+function clearScene() {
+  tufts.length = 0;
+  leaves.length = 0;
+  ground.fill(0);
+  kinds.fill(0);
+  shadowMask.fill(0);
+  staticShadow.fill(0);
+}
