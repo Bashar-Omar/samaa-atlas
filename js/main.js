@@ -29,7 +29,7 @@ const asked = isFinite(askedLat) && isFinite(askedLon) && Math.abs(askedLat) <= 
   ? { name: (params.get('name') || 'Here').slice(0, 60), country: (params.get('country') || '').slice(0, 60), latitude: askedLat, longitude: askedLon }
   : places.find(params.get('city')==='Mecca'?'Makkah':params.get('city'));
 const savedPlace=recall();
-if(asked || (embedded && !wallpaper) || params.has('city'))loadPlace(asked||QUICK[0]);
+if(asked || (embedded && !wallpaper) || params.has('city'))loadPlace({...(asked||QUICK[0]),fromLink:true});
 else if(savedPlace?.name && Number.isFinite(savedPlace.latitude) && Number.isFinite(savedPlace.longitude))loadPlace(savedPlace);
 else autoCity();
 if(WX.place && !embedded)autoCity(false,true);

@@ -92,7 +92,7 @@ function ease1(dt) {
 const nodes = Object.fromEntries(['poster', 'big', 'bigname', 'region', 'native', 'coords', 'date', 'temp', 'clock', 'cond', 'wind', 'arrow', 'clouds', 'humid', 'sun', 'feels', 'tempF', 'q', 'results', 'search', 'status', 'quick', 'ambient', 'c'].map(id => [id, document.getElementById(id)]));
 const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 function setStatus(text) { nodes.status.textContent = text || ''; }
-function remember(place) { if(place.auto || embedded) return; try { localStorage.setItem('samaa-atlas:place', JSON.stringify(place)); } catch { /* remembering the city is a convenience */ } }
+function remember(place) { if(place.auto || place.fromLink || embedded) return; try { localStorage.setItem('samaa-atlas:place', JSON.stringify(place)); } catch { /* remembering the city is a convenience */ } }
 function recall() { try { return JSON.parse(localStorage.getItem('samaa-atlas:place')); } catch { return null; } }
 // the city name spans the poster edge to edge, whatever its length
 function fitBig() {
