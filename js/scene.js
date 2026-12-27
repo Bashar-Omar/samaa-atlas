@@ -437,3 +437,66 @@ function buildFurniture() {
     castShadow(x, y, r, r);
   }
 }
+function growSeasonTree(x, y, scale, season, seed) {
+  const bark = () => BARK;
+  const bare = season === 'winter';
+  capsule([x, y, 0], [x + .3 * scale, y + .1 * scale, 2.2 * scale], .36 * scale, .22 * scale, bark, 'rough');
+  const limbs = [[-.8, -.4, 3.3], [1.2, .4, 3.4], [.1, 1, 3.6], [.4, -1, 3.8], [-.2, .2, 4.6]];
+  for (const [lx, ly, lz] of limbs) {
+    const end = [x + lx * scale, y + ly * scale, lz * scale];
+    capsule([x + .3 * scale, y + .1 * scale, 2.2 * scale], end, .18 * scale, .1 * scale, bark, 'rough');
+    if (bare) for (let k = 0; k < 4; k++) {
+      const a = hash(k, lx * 9) * 6.28;
+      capsule(end, [end[0] + Math.cos(a) * .9 * scale, end[1] + Math.sin(a) * .9 * scale, end[2] + (.3 + hash(k, ly * 7) * .7) * scale], .07 * scale, .04 * scale, bark, 'rough');
+    }
+  }
+  const palette = SEASON_LEAVES[season], count = bare ? 26 : 430;
+  for (let n = 0; n < count; n++) {
+    const k = n + seed, [cx, cy, cz, spread] = CROWN[n % CROWN.length];
+    const a = hash(k, 7) * 6.283, tilt = hash(k, 8) * 2 - 1, d = Math.cbrt(hash(k, 9)) * spread, flat = Math.sqrt(1 - tilt * tilt);
+    const rx = cx + Math.cos(a) * flat * d, ry = cy + Math.sin(a) * flat * d, rz = cz + tilt * d * .8;
+    const tone = hash(k, 10) + (rz - 4.2) * .22 + (d / spread - .5) * .3;
+    const leaf = palette[tone > .72 ? 2 : tone > .3 ? 1 : 0];
+    capture = [];
+    sphere(x + rx * scale, y + ry * scale, rz * scale, (bare ? .14 : .2 + hash(k, 11) * .22) * scale, leaf, 'rough');
+    leaves.push({ x: x + rx * scale, y: y + ry * scale, z: rz * scale, k, r: .42 * scale, pixels: capture });
+    capture = null;
+  }
+}
+function growPalm(x, y, scale, seed) {
+  const height = 5.6 * scale, turn = hash(seed, 1) * 6.283;
+  const leanX = Math.cos(turn) * 1.1 * scale, leanY = Math.sin(turn) * 1.1 * scale;
+  const trunkAt = t => [x + leanX * t * t, y + leanY * t * t, height * t];
+  for (let k = 0; k < 7; k++) {
+    capsule(trunkAt(k / 7), trunkAt((k + 1) / 7), lerp(.3, .17, k / 7) * scale, lerp(.3, .17, (k + 1) / 7) * scale, z => (Math.floor(z * 3.4) % 2 ? PALM_BARK : PALM_RING), 'rough');
+    const q = trunkAt(k / 7);
+    castShadow(q[0], q[1], q[2], .24 * scale);
+  }
+  const top = trunkAt(1);
+  for (let f = 0; f < 10; f++) {
+    const angle = f / 10 * 6.283 + hash(seed, f) * .5, length = (2.7 + hash(seed, f + 20) * .9) * scale;
+    const fx = Math.cos(angle), fy = Math.sin(angle), rise = .9 + hash(seed, f + 40) * .8;
+    for (let n = 1; n <= 11; n++) {
+      const u = n / 11, along = length * u, drop = top[2] + scale * (rise * u - 2.4 * u * u), width = .42 * scale * (1 - u * .55);
+      for (const sd of [-1, 0, 1]) {
+        const k = seed * 1000 + f * 40 + n * 3 + sd + 1, tone = hash(k, 3) + (sd ? 0 : .35) - u * .2;
+        const lx = top[0] + fx * along - fy * width * sd, ly = top[1] + fy * along + fx * width * sd;
+        capture = [];
+        sphere(lx, ly, drop - (sd ? .22 * scale : 0), (sd ? .15 : .12) * scale, PALM[tone > .85 ? 2 : tone > .35 ? 1 : 0], 'rough');
+        leaves.push({ x: lx, y: ly, z: drop, k, r: .26 * scale, pixels: capture });
+        capture = null;
+      }
+    }
+  }
+}
+function streetLamp(at, base) {
+  capsule([at.x, at.y, base], [at.x, at.y, at.z - .2], .09, .07, () => IRON, 'solid');
+  capsule([at.x, at.y, base], [at.x, at.y, base + .35], .17, .13, () => IRON, 'solid');
+  for (let z = base + .4; z < at.z; z += .3) castShadow(at.x, at.y, z, .1, 1, 0);
+  for (let a = 0; a < 6.283; a += .04) for (let z = -.3; z <= .3; z += st()) {
+    const r = .22 - Math.abs(z) * .2;
+    plotLit(at.x + Math.cos(a) * r, at.y + Math.sin(a) * r, at.z + z, GLASS, LAMP_GLASS);
+  }
+  sphere(at.x, at.y, at.z + .38, .2, IRON, 'solid');
+  sphere(at.x, at.y, at.z + .58, .08, IRON, 'solid');
+}
