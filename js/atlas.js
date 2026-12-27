@@ -15,8 +15,9 @@ for(const button of document.querySelectorAll('[data-sheet]')){
     closeSheets();if(!open)return;
     activeTrigger=button;button.setAttribute('aria-expanded','true');
     sheet.hidden=false;document.body.dataset.panel=button.dataset.sheet;
-    if(button.dataset.sheet==='city')nodes.q.focus();
+    if(button.dataset.sheet==='city'){places.render();nodes.q.focus();}
     if(button.dataset.sheet==='week')renderDays();
+    if(button.dataset.sheet==='terminal')renderCommand();
     if(button.dataset.sheet==='wall')byId('full').href=wallURL();
   };
 }
@@ -40,7 +41,7 @@ function choice(id,key,options,defaultValue,handler){
   select(safe(initial)?initial:defaultValue);
 }
 choice('typefaces','font',[['classic','Editorial','كلاسيكي'],['modern','Modern','حديث'],['mono','Mono','رقمي']],'classic',value=>{document.body.dataset.font=value;requestAnimationFrame(fitBig);});
-choice('details','detail',[['full','Full','كاملة'],['minimal','Minimal','مختصرة']],'full',value=>nodes.poster.classList.toggle('minimal',value==='minimal'));
+choice('details','detail',[['full','Full','كاملة'],['minimal','Minimal','مختصرة']],'full',value=>{nodes.poster.classList.toggle('minimal',value==='minimal');framing.apply();});
 byId('lang').onclick=()=>{
   prefs.write('lang',tr('ar','en'));
   const link=new URL(sceneURL());
@@ -50,24 +51,59 @@ let installer;
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installer=e;byId('install').hidden=false;});
 byId('install').onclick=async()=>{if(installer)await installer.prompt();installer=null;byId('install').hidden=true;};
 if('serviceWorker' in navigator && location.protocol==='https:') navigator.serviceWorker.register('./sw.js').catch(()=>{});
-async function autoCity(manual=false){
+async function autoCity(manual=false,suggestOnly=false){
   const ticket=requestId;
   try{
     const res=await fetch('/api/location',{cache:'no-store',signal:AbortSignal.timeout(3500)});
     if(res.status!==200)throw Error('unknown');
     const geo=await res.json();
-    if(requestId!==ticket)return;
     if(!geo.name||!Number.isFinite(geo.latitude)||!Number.isFinite(geo.longitude))throw Error('invalid');
-    const registered=QUICK.find(p=>km(geo,[p.latitude,p.longitude])<20);
-    const country=geo.countryCode && new Intl.DisplayNames([tr('en','ar')],{type:'region'}).of(geo.countryCode);
-    const place=registered || {...geo,country};
+    const place=places.identify(geo);
+    places.setHome(place);
+    if(suggestOnly||requestId!==ticket)return;
     if(manual){builder.exit();WX.lab=WX.labTime=null;closeSheets();}
     loadPlace({...place,auto:!manual});
     toast(tr('Approximate city · ','المدينة التقريبية · ')+cityName(place.name));
   }catch{
-    if(ticket!==requestId)return;
+    if(suggestOnly||ticket!==requestId)return;
     if(manual)byId('where').textContent=tr('City unavailable. Search above.','تعذر تحديد المدينة. استخدم البحث.');
     else loadPlace({...QUICK[0],auto:true});
   }
 }
 byId('near').onclick=()=>autoCity(true);
+
+function renderCommand(){
+  const place=WX.place||QUICK[0],id=cityFor(place);
+  const known=CITY_STYLES[id]?.at;
+  const exact=known && known[0]===place.latitude && known[1]===place.longitude;
+  const target=exact?id:[id,place.latitude.toFixed(3),place.longitude.toFixed(3)].join(',');
+  const link=location.origin+'/api/sky?city='+target;
+  const select=platform=>{
+    const curl=platform==='unix'?'curl':'curl.exe';
+    byId('term-code').textContent=curl+' -sS "'+link+'"';
+    byId('term-open').href=link;
+    for(const b of byId('platforms').children)b.setAttribute('aria-pressed',String(b.dataset.platform===platform));
+  };
+  const options=[['cmd','Windows CMD / PowerShell'],['unix','macOS / Linux']];
+  byId('platforms').replaceChildren(...options.map(([platform,label])=>{
+    const b=document.createElement('button');b.className='chip';b.dataset.platform=platform;b.textContent=label;
+    b.onclick=()=>select(platform);return b;
+  }));
+  select('cmd');
+}
+byId('term-copy').onclick=e=>copy(byId('term-code').textContent,e.currentTarget,copied);
+
+// Follow the highlight on the glass, without positioning work in the render loop.
+if(!matchMedia('(prefers-reduced-motion: reduce), (prefers-reduced-transparency: reduce)').matches){
+  for(const surface of document.querySelectorAll('.glass,.sheet')){
+    surface.addEventListener('pointermove',e=>{
+      if(e.pointerType!=='mouse')return;
+      const bounds=surface.getBoundingClientRect();
+      surface.style.setProperty('--glint-x',(e.clientX-bounds.left)+'px');
+      surface.style.setProperty('--glint-y',(e.clientY-bounds.top)+'px');
+    });
+    surface.addEventListener('pointerleave',()=>{
+      surface.style.removeProperty('--glint-x');surface.style.removeProperty('--glint-y');
+    });
+  }
+}

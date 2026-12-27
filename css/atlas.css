@@ -134,11 +134,11 @@ body.embed #poster{filter:none}
 
 /* The week strip and tile editor leave the scene visible as it changes. */
 @media(min-width:1050px){
- body:is([data-panel=build],[data-panel=week],[data-panel=sky]) .sheet{left:auto;right:18px;transform:none;width:350px}
- body:is([data-panel=build],[data-panel=week],[data-panel=sky]) #poster{translate:min(0px,calc((100vw - 780px - (100svh - 186px)*var(--r))/2)) 0}
+ body:is([data-panel=build],[data-panel=week],[data-panel=sky],[data-panel=format]) .sheet{left:auto;right:18px;transform:none;width:350px}
+ body:is([data-panel=build],[data-panel=week],[data-panel=sky],[data-panel=format]) #poster{translate:min(0px,calc((100vw - 780px - (100svh - 186px)*var(--r))/2)) 0}
 }
 @media(max-width:1049px){
- body:is([data-panel=build],[data-panel=week],[data-panel=sky]) #poster{translate:0 -12svh;scale:.8}
+ body:is([data-panel=build],[data-panel=week],[data-panel=sky],[data-panel=format]) #poster{translate:0 -12svh;scale:.8}
  body[data-panel=build] #poster{translate:0 -19svh;scale:.65}
  body[data-panel=build] #tools .chip{padding:6px 9px}
  body[data-panel=build] #lots button{height:27px}
@@ -177,3 +177,9 @@ body.wallpaper #poster[data-format=banner] :is(#sky,#c){width:min(62%,117vh);top
  #days{grid-template-columns:repeat(7,minmax(0,1fr))}
  #days small{font-size:clamp(8px,2.35vw,10px)}
 }
+
+#city-scale{width:100%;margin:14px 0 20px;accent-color:#e0fff3;cursor:ew-resize}
+#scale-value{margin-inline-start:auto;padding-inline:8px;font:600 14px var(--mono)}
+#scale-reset{padding:5px 10px}
+#poster #c{transform-origin:center}
+body.wallpaper #poster[data-format=banner] #c{transform:none}
