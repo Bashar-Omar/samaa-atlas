@@ -42,7 +42,7 @@ const framing=(()=>{
     const top=banner?h*.08:header.offsetTop+header.offsetHeight+w*.012;
     const bottom=banner?h*.96:byId('readout').offsetTop-w*.012;
     if(bottom<=top||!c.offsetWidth)return;
-    const frame={x:banner?w*.46:w*.014,y:top,width:w*(banner?.53:.972),height:bottom-top};
+    const frame={x:banner?w*.46:w*.014,y:top,width:w*(banner ? .53 : .972),height:bottom-top};
     const layer={x:c.offsetLeft,y:c.offsetTop,width:c.offsetWidth,height:c.offsetHeight};
     const result=cityFrame(bounds,frame,layer,request);
     c.style.transform='translate('+result.dx+'px,'+result.dy+'px) scale('+result.scale+')';
