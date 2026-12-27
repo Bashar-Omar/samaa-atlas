@@ -247,3 +247,60 @@ function growTree(x, y, scale = 1, count = 420, seed = 0) {
     capture = null;
   }
 }
+function figure(px, py, yaw, pose, palette, addBone) {
+  const fx = Math.cos(yaw), fy = Math.sin(yaw), sx = -fy, sy = fx, base = pose.z || 0, k = pose.scale || 1;
+  const P = (a, b, c) => [px + (fx * a + sx * b) * k, py + (fy * a + sy * b) * k, c * k + base];
+  const add = (a, b, r0, r1, f) => addBone(a, b, r0 * k, r1 * k, f);
+  const t = palette;
+  const shirt = z => (Math.floor(z * 3.2) % 2 ? t.shirt : t.stripe); // about 3px bands: thinner ones read as noise
+  const legs = () => t.legs, skin = () => t.skin;
+  const crouch = pose.crouch || 0, lean = pose.lean || 0;
+  const hipZ = 1.28 - crouch * .4;
+  const hipA = -crouch * .15;
+  const shA = hipA + Math.sin(lean) * .95, shZ = hipZ + Math.cos(lean) * .95;
+  const neck = P(shA, 0, shZ + .08), head = P(shA + Math.sin(lean) * .32, 0, shZ + .36);
+  const stance = pose.stance == null ? .2 : pose.stance;
+  const footB = P(-stance * 1.2, .2, .12), footF = P(stance * 2, -.2, .12);
+  const kneeB = P(-stance * .4 + crouch * .12, .22, .68 - crouch * .1);
+  const kneeF = P(stance * 1.2 + crouch * .34, -.22, .72 - crouch * .08);
+  const hipB = P(hipA, .15, hipZ), hipF = P(hipA, -.15, hipZ);
+  add(hipB, kneeB, .17, .13, legs); add(kneeB, footB, .13, .1, legs);
+  add(hipF, kneeF, .17, .13, legs); add(kneeF, footF, .13, .1, legs);
+  add(footB, P(-stance * 1.2 + .16, .2, .08), .1, .09, () => t.shoe || SHOE);
+  add(footF, P(stance * 2 + .16, -.2, .08), .1, .09, () => t.shoe || SHOE);
+  add(P(hipA, 0, hipZ), neck, .3, .32, shirt);
+  add(neck, head, .11, .12, skin);
+  sphere2(add, head, .24, t.skin);
+  sphere2(add, [head[0] - fx * .06, head[1] - fy * .06, head[2] + .08], .205, t.hair);
+  // a wide-brimmed hat: a crown over a ring of small spheres, all in the hat colour
+  if (t.hat) {
+    sphere2(add, [head[0], head[1], head[2] + .17 * k], .2, t.hat);
+    for (let n = 0; n < 10; n++) {
+      const an = n / 10 * 6.283;
+      sphere2(add, [head[0] + Math.cos(an) * .25 * k, head[1] + Math.sin(an) * .25 * k, head[2] + .1 * k], .085, t.hat);
+    }
+  }
+  const shR = P(shA, .36, shZ - .03), shL = P(shA, -.36, shZ - .03);
+  const armR = pose.armR == null ? 0 : pose.armR, armL = pose.armL == null ? .08 : pose.armL;
+  const elbowR = P(shA + Math.sin(armR) * .46, .4, shZ - .03 - Math.cos(armR) * .46);
+  const handR = P(shA + Math.sin(armR + .18) * .95, .42, shZ - .03 - Math.cos(armR + .18) * .95);
+  const elbowL = P(shA + Math.sin(armL) * .46, -.42, shZ - .03 - Math.cos(armL) * .46);
+  const handL = P(shA + Math.sin(armL + .2) * .9, -.43, shZ - .03 - Math.cos(armL + .2) * .9);
+  add(shR, elbowR, .12, .1, shirt); add(elbowR, handR, .09, .08, skin);
+  add(shL, elbowL, .12, .1, shirt); add(elbowL, handL, .09, .08, skin);
+  return handR;
+}
+function sphere2(add, c, r, color) { add(c, c, r, r, () => color); }
+const dynamicAdd = (a, b, r0, r1, f) => { capsule(a, b, r0, r1, f, 'solid'); pendingShadows.push(a, r0, b, r1); };
+const pendingShadows = [];
+function flushShadows() {
+  for (let i = 0; i < pendingShadows.length; i += 4) {
+    const a = pendingShadows[i], ra = pendingShadows[i + 1], c = pendingShadows[i + 2];
+    const n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]) / .25));
+    for (let k = 0; k <= n; k++) {
+      const t = k / n;
+      castShadow(lerp(a[0], c[0], t), lerp(a[1], c[1], t), lerp(a[2], c[2], t), ra * .9, 1, 0);
+    }
+    if (a[2] < .25) castShadow(a[0], a[1], 0, .2, 2, 0); // contact under the feet
+  }
+}
