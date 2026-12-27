@@ -90,11 +90,20 @@
     }
     box(-.8,1,0,-.05,1.75,7.8,stone);
   }
+  function aswan(){
+    for(let row=0;row<2;row++)for(let i=0;i<5;i++){
+      const x=i*3.38-7,y=row*3.24-4,h=(row?2.15:3.48)+hash(i,row);
+      const c=[blue,white,[192,106,53],sand,[69,169,172]][(row+i)%5];
+      block(x-1.55,y-1.52,x+1.55,y+1.48,h,c,{id:i*16});
+      sphere(x,y,h-.16,1.29,c,'solid');
+    }
+  }
   const entries=[
     ['paris','Paris','France',48.8566,2.3522,'باريس','Eiffel Tower','برج إيفل',paris,true],
     ['makkah','Makkah','Saudi Arabia',21.4225,39.8262,'مكة المكرمة','Kaaba','الكعبة المشرفة',makkah,false],
     ['giza','Giza','Egypt',29.9792,31.1342,'الجيزة','Giza pyramids','أهرامات الجيزة',giza,false],
     ['luxor','Luxor','Egypt',25.6872,32.6396,'الأقصر','Luxor Temple','معبد الأقصر',luxor,true],
+    ['aswan','Aswan','Egypt',24.0889,32.8998,'أسوان','Nubian village','قرية نوبية',aswan,true],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,build,water] of entries){
     cityNames[name]=native;
