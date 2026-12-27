@@ -128,3 +128,179 @@ function gradeAll(sun) {
     pix[i] = rgb(r, g, b);
   }
 }
+const CLOUDS = [];
+for (let k = 0; k < 34; k++) {
+  const blobs = [];
+  for (let n = 0; n < 4; n++) blobs.push([(n - 1.5) * (6 + hash(k, n) * 5), (hash(n, k) - .5) * 5 - (n === 1 || n === 2 ? 4 : 0), 6 + hash(k, n + 9) * 6]);
+  CLOUDS.push({ x: hash(k, 61) * (W + 120), y: 8 + hash(k, 62) ** 1.4 * 150, scale: .7 + hash(k, 63) * .8, speed: .6 + hash(k, 64) * .8, rank: hash(k, 65), blobs });
+}
+const skyCanvas = document.getElementById('sky'), skyCtx = skyCanvas.getContext('2d');
+skyCanvas.width = W; skyCanvas.height = H;
+const skyImage = skyCtx.createImageData(W, H), skyPix = new Uint32Array(skyImage.data.buffer);
+function drawSky(sun) {
+  const night = V.night, cloud = V.cloud;
+  // stars
+  if (night > .3) {
+    const star = rgb(236, 236, 255), dim = rgb(150, 156, 200);
+    for (let iy = 0; iy < 210; iy++) for (let ix = 0; ix < W; ix++) {
+      const h = hash(ix * 1.3, iy * 2.1);
+      if (h < .9965 || hash(ix, iy) > (night - .3) * 1.4 * (1 - cloud) * (1 - V.fog) * clamp(1 - (V.rain + V.drizzle + V.snow) * 3, 0, 1)) continue;
+      const i = iy * W + ix;
+      skyPix[i] = hash(ix + Math.floor(L.time * 2), iy) > .85 ? dim : star;
+    }
+  }
+  // sun or moon on an arc across the sky
+  const { m, rise, set } = sun;
+  const dayK = clamp((m - rise) / (set - rise), 0, 1), nightLen = 1440 - (set - rise);
+  const nightK = clamp(((m - set + 1440) % 1440) / nightLen, 0, 1);
+  const sunVis = (1 - night) * (1 - cloud * .9) * (1 - V.fog * .9), moonVis = night * (1 - cloud * .85) * (1 - V.fog * .9);
+  const disc = (k, vis, r, color, glow) => {
+    if (vis < .08) return;
+    const cx = 34 + k * (W - 68), cy = 112 - Math.sin(k * Math.PI) * 88;
+    for (let iy = Math.max(0, cy - r * 2.4 | 0); iy < Math.min(H, cy + r * 2.4); iy++) for (let ix = Math.max(0, cx - r * 2.4 | 0); ix < Math.min(W, cx + r * 2.4); ix++) {
+      const i = iy * W + ix;
+      const dd = Math.hypot(ix + .5 - cx, iy + .5 - cy) / r, bay = bayerAt(ix, iy);
+      if (dd < 1 && bay < vis * 1.4) skyPix[i] = color(ix - cx, iy - cy, r);
+      else if (dd < 2.2 && bay < vis * (2.2 - dd) * .32) skyPix[i] = glow;
+    }
+  };
+  const sunColor = V.golden > .4 ? rgb(255, 196, 120) : rgb(255, 244, 200);
+  disc(dayK, sunVis * (m > rise - 20 && m < set + 20 ? 1 : 0), 7, () => sunColor, V.golden > .4 ? rgb(250, 176, 120) : rgb(255, 240, 210));
+  disc(nightK, moonVis, 5, (dx, dy, r) => (Math.hypot(dx + r * .5, dy - r * .3) < r * .62 ? rgb(196, 200, 222) : rgb(240, 238, 222)), rgb(70, 76, 120));
+  // clouds: how many show depends on cover, their colour on the light
+  if (cloud < .08) return;
+  let base = mix3([252, 252, 252], [196, 200, 208], clamp((cloud - .4) * 1.6, 0, 1));
+  base = mix3(base, [112, 116, 132], V.storm * .9 + V.rain * .35);
+  base = mix3(base, [255, 214, 188], V.golden * .6);
+  base = mix3(base, [52, 56, 88], night * .92);
+  base = mix3(base, fogColor(), V.fog * .6);
+  const shade = mix3(base, [base[0] * .62, base[1] * .64, base[2] * .78], 1);
+  const tones = [0, 1, 2, 3].map(k => rgb(...mix3(shade, base, k / 3)));
+  const drift = L.time * (2 + V.wind * 1.2) * Math.sign(V.windX - V.windY || 1);
+  for (const c of CLOUDS) {
+    const cx = ((c.x + drift * c.speed) % (W + 120) + W + 120) % (W + 120) - 60;
+    // a whole cloud fades as it nears the canvas side, so it never meets the edge as a hard cut
+    const show = clamp((cloud * 1.15 - c.rank) * 6, 0, 1) * clamp((Math.min(cx, W - cx) - 34) / 60, 0, 1) * (1 - V.fog * .7);
+    if (show <= 0) continue;
+    for (const [ox, oy, rr] of c.blobs) {
+      const bx = cx + ox * c.scale, by = c.y + oy * c.scale, rx = rr * c.scale * 1.6, ry = rr * c.scale;
+      for (let iy = Math.max(0, by - ry | 0); iy <= by + ry && iy < H; iy++) for (let ix = Math.max(0, bx - rx | 0); ix <= bx + rx && ix < W; ix++) {
+        const dx = (ix - bx) / rx, dy = (iy - by) / ry, nn = dx * dx + dy * dy;
+        if (nn > 1) continue;
+        const i = iy * W + ix;
+        if (bayerAt(ix, iy) > show * clamp(iy / 14, 0, 1) * 1.6 * (1.2 - nn * .5)) continue;
+        const l = -.3 * dx - .8 * dy + .4 * Math.sqrt(1 - nn);
+        skyPix[i] = tones[clamp(Math.floor(l * 2.4 + 1.6 + (bayerAt(ix, iy) - .5) * .6), 0, 3)];
+      }
+    }
+  }
+}
+function drawWeather() {
+  const nightK = V.night;
+  // smoke puffs, dithered thinner as they age
+  const smoke = mix3([226, 224, 222], [84, 86, 110], nightK);
+  for (const p of puffs) {
+    const q = project(p.x, p.y, p.z), r = (.2 + p.age * .22) * S, alpha = (1 - p.age / 4.5) * .75 * V.smoke;
+    for (let iy = Math.max(0, q.sy - r | 0); iy <= q.sy + r && iy < H; iy++) for (let ix = Math.max(0, q.sx - r | 0); ix <= q.sx + r && ix < W; ix++) {
+      const dx = (ix - q.sx) / r, dy = (iy - q.sy) / r, nn = dx * dx + dy * dy;
+      if (nn > 1) continue;
+      const i = iy * W + ix;
+      if (q.d < zb[i] || bayerAt(ix, iy) > alpha * (1.1 - nn * .6)) continue;
+      const l = .88 + (-.3 * dx - .4 * dy) * .14;
+      pix[i] = rgb(smoke[0] * l, smoke[1] * l, smoke[2] * l);
+    }
+  }
+  // leaves on the wind
+  const leafColors = SEASON_LEAVES[look.season === 'winter' ? 'winter' : look.season].map(c => rgb(...mix3(c, [c[0] * .3, c[1] * .3, c[2] * .5], nightK * .8)));
+  for (const f of flying) {
+    const q = project(f.x, f.y, f.z), ix = q.sx | 0, iy = q.sy | 0;
+    if (ix < 0 || iy < 0 || ix >= W - 1 || iy >= H) continue;
+    const i = iy * W + ix;
+    if (q.d < zb[i]) continue;
+    pix[i] = leafColors[f.seed * 3 | 0];
+    if (Math.sin(L.time * 9 + f.seed * 20) > 0) pix[i + 1] = pix[i];
+  }
+  // rain streaks
+  const rainColor = rgb(...mix3(mix3([206, 220, 246], [176, 190, 228], V.storm), [118, 130, 176], nightK * .7));
+  const lean = V.wind * .55 / 26;
+  // precipitation thins out towards the canvas sides, so it never stops at a hard edge
+  const edgeOk = (sx, sy, seed) => clamp(Math.min(sx, W - sx) / 50, 0, 1) * clamp(sy / 30, 0, 1) > seed;
+  for (const d of drops) {
+    const head = project(d.x, d.y, d.z);
+    if (!edgeOk(head.sx, head.sy, d.seed)) continue;
+    const len = d.short ? 2 : 5;
+    for (let k = 0; k < len; k++) {
+      const p = project(d.x - V.windX * lean * k * .3, d.y - V.windY * lean * k * .3, d.z + k * .3), ix = p.sx | 0, iy = p.sy | 0;
+      if (ix < 0 || iy < 0 || ix >= W || iy >= H) continue;
+      const i = iy * W + ix;
+      if (p.d > zb[i]) pix[i] = rainColor;
+    }
+  }
+  const pale = rgb(...mix3([214, 224, 240], [120, 130, 170], nightK * .6));
+  for (const s of splashes) {
+    const p = project(s.x, s.y, 0), ix = p.sx | 0, iy = p.sy | 0;
+    if (ix < 1 || iy < 1 || ix >= W - 1 || iy >= H) continue;
+    const i = iy * W + ix;
+    if (zb[i] !== groundZ[i]) continue;
+    pix[i - 1] = pale; pix[i + 1] = pale;
+    if (s.life > .08) pix[i - W] = pale;
+  }
+  // snowflakes
+  const flake = rgb(...mix3([250, 252, 255], [180, 186, 214], nightK * .5));
+  for (const f of flakes) {
+    const p = project(f.x, f.y, f.z), ix = p.sx | 0, iy = p.sy | 0;
+    if (ix < 0 || iy < 0 || ix >= W - 1 || iy >= H - 1 || !edgeOk(p.sx, p.sy, f.seed)) continue;
+    const i = iy * W + ix;
+    if (p.d <= zb[i]) continue;
+    pix[i] = flake;
+    if (f.big) { pix[i + 1] = flake; pix[i + W] = flake; pix[i + W + 1] = flake; }
+  }
+  // lightning
+  if (L.bolt) {
+    const core = rgb(250, 244, 200), side = rgb(150, 150, 230);
+    for (let k = 0; k < L.bolt.length - 1; k++) {
+      const [ax, ay] = L.bolt[k], [bx, by] = L.bolt[k + 1], n = Math.ceil(Math.hypot(bx - ax, by - ay));
+      for (let j = 0; j <= n; j++) {
+        const sx = lerp(ax, bx, j / n) | 0, sy = lerp(ay, by, j / n) | 0;
+        for (const [ox, c] of [[0, core], [-1, side], [1, side]]) {
+          const ix = sx + ox;
+          if (ix < 0 || ix >= W || sy < 0 || sy >= H) continue;
+          const i = sy * W + ix;
+          skyPix[i] = c;
+        }
+      }
+    }
+  }
+  if (L.flash > 0) {
+    const f = L.flash * .45;
+    for (const buf of [pix, skyPix]) for (let i = 0; i < buf.length; i++) {
+      const c = buf[i];
+      if (!c) continue;
+      buf[i] = rgb(lerp(c & 255, 240, f), lerp(c >> 8 & 255, 240, f), lerp(c >> 16 & 255, 255, f));
+    }
+  }
+}
+function draw() {
+  const sun = updateSun();
+  // baked shadows fade in and out with the sun, dithered so the change reads as pixels, not a fade
+  const sunny = (1 - V.night) * (1 - V.cloud * .85) * (1 - V.fog);
+  for (let i = 0; i < pix.length; i++) pix[i] = sunny > bayerAt(i % W, i / W | 0) ? shadowPix[i] : noShadowPix[i];
+  zb.set(bakedZ);
+  pendingShadows.length = 0;
+  drawTufts(L.windT);
+  if (SC.water) SC.water();
+  drawSnowman();
+  drawPeople();
+  if (SC.extra) SC.extra();
+  drawLeaves(L.windT);
+  if (sunny > .35) { flushShadows(); applyShadows(groundZ); } else shadowMask.fill(0);
+  shadeEdges();
+  gradeAll(sun);
+  skyPix.fill(0);
+  drawSky(sun);
+  aurora();
+  drawWeather();
+  paintPage(skyColors());
+  ctx.putImageData(image, 0, 0);
+  skyCtx.putImageData(skyImage, 0, 0);
+}
