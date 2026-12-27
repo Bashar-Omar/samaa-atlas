@@ -58,6 +58,13 @@
     for(const x of [-7.55,6.55]){
       const y=-4.5;
       for(const [z,w,h,c] of [[0,.75,3,stone],[3,.47,6.8,white],[5,.86,.37,stone],[7.9,.75,.35,stone],[9.5,.59,.31,stone],[9.8,.32,.82,white]])box(x-w,y-w,z,x+w,y+w,z+h,c);
+      for(const z of [5.2,8.1,9.67]){
+        const half=z<6 ? .84 : z<9 ? .73 : .57;
+        for(let k=-half;k<=half;k+=.065){
+          plotLit(x+k,y+half+.045,z,rgb(255,224,164),PROP_WARM);
+          plotLit(x+half+.045,y+k,z,rgb(255,224,164),PROP_WARM);
+        }
+      }
       pin(x,y,10.6,1);
     }
     for(let x=-7;x<7;x+=1.45){
@@ -120,7 +127,7 @@
     const marble=id==='makkah',desert=id==='giza';
     const lamps=marble||desert?[]:[-8.2,8.2].map(x=>({x,y:2.88,z:3.3,base:0}));
     registerCity(id,{name,country,at:[lat,lon],native,landmark:tr(en,ar),tree:null,layout:{
-      scale:9.9,lift:32,lamps,inside:islandInside(12,8.5),
+      scale:9.9,lift:32,lamps,floodlight:marble ? .84 : 0,inside:islandInside(12,8.5),
       ground(x,y,ix,iy,i){
         if(!onIsland(x,y,ix,iy,12,8.5))return 0;
         if(water&&y>4.4){kinds[i]=KIND_WATER;return tone4([[24,90,120],[34,120,151],[54,157,175],[138,198,195]],.25+noise(x*.4,y*2)*.5,ix,iy);}

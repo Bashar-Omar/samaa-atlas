@@ -16,6 +16,7 @@ const fogColor = () => mix3([216, 218, 220], [56, 60, 84], V.night);
 const CELLS_W = (W >> 3) + 1, CELLS_H = (H >> 3) + 1, cloudCells = new Float32Array(CELLS_W * CELLS_H);
 function gradeAll(sun) {
   const night = V.night, golden = V.golden, cloud = V.cloud, storm = V.storm;
+  const floodlight = (SC.floodlight || 0)*night;
   const sunny = (1 - night) * (1 - cloud * .85) * (1 - V.fog);
   const desat = cloud * .3 + storm * .2 + V.fog * .2, dim = 1 - cloud * .1 - storm * .22 - V.rain * .08;
   const lamps = smooth(.45, .8, Math.max(night, storm * .7 + cloud * .25 + V.fog * .4)), cafeOpen = sun.m > 420 && sun.m < 1380 ? 1 : .15;
@@ -67,6 +68,11 @@ function gradeAll(sun) {
     if (showClouds && cloudCells[(iy >> 3) * CELLS_W + (ix >> 3)] + bay * .2 > 1.05 - cloud * .7) { r *= .8; g *= .8; b *= .86; }
     if (golden > 0) { r = lerp(r, r * 1.08 + 14, golden); g = lerp(g, g * .92 + 4, golden); b = lerp(b, b * .74, golden); }
     if (night > 0) { r = lerp(r, r * .24 + 6, night); g = lerp(g, g * .28 + 9, night); b = lerp(b, b * .46 + 24, night); }
+    if(floodlight){
+      // Reflect overhead lights from the marble courtyard and the gold band.
+      const strength=floodlight*clamp(1-((ix-W*.5)**2+(iy-H*.56)**2)/26000,.25,1);
+      r+=strength*(c&255);g+=strength*.91*(c>>8&255);b+=strength*.7*(c>>16&255);
+    }
     if(kinds[i]===KIND_WATER && d===groundZ[i]){
       const ripple=shimmer(ix,iy);
       const glow = (golden*.65+night*.55)*Math.max(0,1-Math.abs(ix-W/2)/60)*Math.max(0,ripple);
