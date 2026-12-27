@@ -93,6 +93,19 @@
       for(const x of [-5,1])for(const y of [-5,.5])minaret(x,y,8,blue);
       homes([[4,-4,4.5],[7.6,-4,5],[6,.2,3],[-8,-3,4]],[lime,[229,172,152],sand],true);
     }],
+    ['jerusalem','Jerusalem','Palestine',31.778,35.235,'القدس','Dome of the Rock','قبة الصخرة',false,()=>{
+      drum(-2,-2,0,.65,5.8,lime);
+      drum(-2,-2,.65,2.45,4.25,sand);
+      drum(-2,-2,3.1,1.6,4.25,blue);
+      for(let i=0;i<24;i++){
+        const a=i*Math.PI/12,x=-2+4.23*Math.cos(a),y=-2+4.23*Math.sin(a);
+        drum(x,y,.7,3.65,.11,lime);
+      }
+      drum(-2,-2,4.7,.42,4.3,lime);drum(-2,-2,5.1,1.25,2.85,blue);
+      dome(-2,-2,6.35,2.75,gold);
+      homes([[5,-5,2],[8.4,-4,3],[7,.4,2]],[lime,sand]);
+      for(const x of [-9,-7,5,8])drum(x,3.8,0,4,.8,[64,98,67],.08);
+    }],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
     const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
