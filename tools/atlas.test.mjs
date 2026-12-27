@@ -123,3 +123,16 @@ test('Terminal rejects malformed parameters and reports outages without invented
   assert.equal(globalThis.fetch.mock.callCount(),0);
   assert.match((await terminal('makkah')).body,/Weather unavailable/);
 });
+
+test('Cairo metro lookup leaves explicit Giza and manual suburb searches intact',()=>{
+  const ctx={Intl,arabic:false,tr:en=>en,countries:{},cityNames:{Cairo:'القاهرة',Giza:'الجيزة'},
+    QUICK:[{name:'Cairo',country:'Egypt',latitude:30.0444,longitude:31.2357},
+           {name:'Giza',country:'Egypt',latitude:29.9792,longitude:31.1342}]};
+  const scene=readFileSync(new URL('../js/scene.js',import.meta.url),'utf8');
+  const src=readFileSync(new URL('../js/places.js',import.meta.url),'utf8');
+  vm.runInNewContext(scene.slice(scene.indexOf('function km('),scene.indexOf('function cityFor('))+src+'\nthis.identify=places.identify;',ctx);
+  const suburb={name:'Shubrā al Khaymah',latitude:30.12,longitude:31.24,countryCode:'EG'};
+  assert.equal(ctx.identify(suburb,true).name,'Cairo');
+  assert.equal(ctx.identify(suburb).name,suburb.name);
+  assert.equal(ctx.identify({...suburb,name:'Giza',latitude:30.01,longitude:31.21},true).name,'Giza');
+});
