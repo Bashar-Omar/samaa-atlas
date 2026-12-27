@@ -98,12 +98,22 @@
       sphere(x,y,h-.16,1.29,c,'solid');
     }
   }
+  function port(){
+    street([[-6,-3,3.7],[-3,-3,4.1],[5,-3,2.8],[8,-3,3.3]]);
+    for(let i=0;i<40;i++){
+      const r=1.28-i*.018;
+      box(-r,-r,i*.22,r,r,i*.22+.225,stone);
+    }
+    box(-1,-1,8.8,1,1,9.1,iron);box(-.6,-.6,9.1,.6,.6,10.2,gold);
+    box(-.93,-.93,10.2,.93,.93,10.5,iron);pin(0,0,10.5,.84);
+  }
   const entries=[
     ['paris','Paris','France',48.8566,2.3522,'باريس','Eiffel Tower','برج إيفل',paris,true],
     ['makkah','Makkah','Saudi Arabia',21.4225,39.8262,'مكة المكرمة','Kaaba','الكعبة المشرفة',makkah,false],
     ['giza','Giza','Egypt',29.9792,31.1342,'الجيزة','Giza pyramids','أهرامات الجيزة',giza,false],
     ['luxor','Luxor','Egypt',25.6872,32.6396,'الأقصر','Luxor Temple','معبد الأقصر',luxor,true],
     ['aswan','Aswan','Egypt',24.0889,32.8998,'أسوان','Nubian village','قرية نوبية',aswan,true],
+    ['portsaid','Port Said','Egypt',31.2653,32.3019,'بورسعيد','Port Said Lighthouse','فنار بورسعيد',port,true]
   ];
   for(const [id,name,country,lat,lon,native,en,ar,build,water] of entries){
     cityNames[name]=native;
