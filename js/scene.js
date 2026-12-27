@@ -57,6 +57,7 @@ function km(place, [lat, lon]) {
 function cityFor(place) {
   let best = 'generic', bestKm = 60;
   if (place) for (const [id, s] of Object.entries(CITY_STYLES)) {
+    if (!s.at) continue;
     const d = km(place, s.at);
     if (d < bestKm) { best = id; bestKm = d; }
   }
