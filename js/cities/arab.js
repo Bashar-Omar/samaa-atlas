@@ -87,6 +87,12 @@
       homes([[2,-5,5],[5.3,-5,8],[8.8,-4,4],[-8,.2,3],[-4,.5,2.5],[6,.5,3.6]],[sand,lime,glass]);
       for(let i=0;i<4;i++)box(-9,3+i*.4,0,10,3.14+i*.4,.07,[182,138,94]);
     }],
+    ['beirut','Beirut','Lebanon',33.8938,35.5018,'بيروت','Mohammad Al-Amin Mosque','جامع محمد الأمين',true,()=>{
+      block(-5,-5,1,.5,3.7,sand,{brick:false});
+      dome(-2,-2,4.4,2.3,[48,116,187]);
+      for(const x of [-5,1])for(const y of [-5,.5])minaret(x,y,8,blue);
+      homes([[4,-4,4.5],[7.6,-4,5],[6,.2,3],[-8,-3,4]],[lime,[229,172,152],sand],true);
+    }],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
     const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
