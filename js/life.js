@@ -251,7 +251,7 @@ function drawPeople() {
     steam(s.left + s.w - 2, s.top + 6);
   }
   // a kid in a raincoat jumping in the puddles, or standing proudly by the snowman
-  if (rainy) {
+  if (rainy && SC.kid) {
     const hop = Math.abs(Math.sin(L.time * 4.2)), lift = Math.round(hop * 5);
     contact(SC.kid.x, SC.kid.y, .25);
     const k = blit(SPRITES.kid, SC.kid.x, SC.kid.y, palette(COATS[0]), Math.sin(L.time * .6) > 0, lift);
