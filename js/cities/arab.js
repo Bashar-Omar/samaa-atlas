@@ -77,6 +77,16 @@
       }
       homes([[5,-4,4],[8.5,-4,3],[7,0,2.9]],[sand,clay]);
     }],
+    ['riyadh','Riyadh','Saudi Arabia',24.7136,46.6753,'الرياض','Kingdom Centre','برج المملكة',false,()=>{
+      block(-6,-5,-.8,-2,9.9,glass,{floor:.52,wh:.12,ww:.2,gap:.53});
+      for(let i=0;i<40;i++){
+        const k=i/40,z=9.9+k*5,w=2.6-2.28*Math.sqrt(k);
+        for(const x of [-6,-.8-w])box(x,-5,z,x+w,-2,z+.13,glass,77);
+      }
+      box(-6,-5,14.9,-.8,-2,15.35,lime);
+      homes([[2,-5,5],[5.3,-5,8],[8.8,-4,4],[-8,.2,3],[-4,.5,2.5],[6,.5,3.6]],[sand,lime,glass]);
+      for(let i=0;i<4;i++)box(-9,3+i*.4,0,10,3.14+i*.4,.07,[182,138,94]);
+    }],
   ];
   for(const [id,name,country,lat,lon,native,en,ar,water,build] of cities){
     const lamps=[-7.7,7.7].map(x=>({x,y:3.16,z:3.3,base:0}));
