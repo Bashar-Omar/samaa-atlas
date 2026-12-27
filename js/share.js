@@ -47,7 +47,7 @@ function paintPoster(ctx, outW) {
 }
 function paintRules(ctx, el, pr) {
   const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-  if (!r.width) return;
+  if (!r.width || cs.visibility==='hidden') return;
   const x = r.left - pr.left, y = r.top - pr.top;
   for (const [side, draw] of [
     ['Top', t => ctx.fillRect(x, y, r.width, t)], ['Bottom', t => ctx.fillRect(x, y + r.height - t, r.width, t)],
@@ -66,13 +66,13 @@ function paintText(ctx, root, pr) {
     const text = node.textContent;
     if (!text.trim()) continue;
     const el = node.parentElement, cs = getComputedStyle(el);
-    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    if (cs.visibility === 'hidden' || !el.getClientRects().length) continue;
     ctx.font = cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
     ctx.fillStyle = cs.color;
     ctx.textBaseline = 'alphabetic';
     if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     const key = ctx.font;
-    if (!metricCache.has(key)) metricCache.set(key, ctx.measureText('Hg').fontBoundingBoxAscent);
+    if (!metricCache.has(key)) metricCache.set(key, ctx.measureText('Hg').fontBoundingBoxAscent || parseFloat(cs.fontSize)*.85);
     const ascent = metricCache.get(key), upper = cs.textTransform === 'uppercase';
     if (el.id === 'arrow') {
       // the wind arrow is turned by a css transform: turn it the same way round its centre
@@ -150,6 +150,7 @@ document.getElementById('get-png').addEventListener('click', async e => {
 const videoButton=byId('get-video');
 const formatsForVideo=withSound=>[
   withSound?'video/mp4;codecs=avc1.42002a,mp4a.40.2':'video/mp4;codecs=avc1.42002a',
+  withSound?'video/mp4;codecs=avc1,mp4a.40.2':'video/mp4;codecs=avc1',
   'video/mp4',withSound?'video/webm;codecs=vp9,opus':'video/webm;codecs=vp9','video/webm'
 ].filter(type=>window.MediaRecorder?.isTypeSupported(type));
 let recording=null;
@@ -221,7 +222,7 @@ videoButton.addEventListener('click',async()=>{
 function placeQuery(params) {
   const p = WX.place;
   if (!p) return;
-  if (QUICK.some(q => q.name === p.name && q.latitude === p.latitude)) params.set('city', p.name);
+  if (QUICK.some(q => q.name === p.name && q.latitude === p.latitude && q.longitude === p.longitude)) params.set('city', p.name);
   else { params.set('name', p.name); params.set('lat', p.latitude.toFixed(4)); params.set('lon', p.longitude.toFixed(4)); if (p.country) params.set('country', p.country); }
 }
 const pageUrl = () => location.origin + location.pathname;
@@ -230,7 +231,12 @@ async function copy(text, button, note) {
   catch {
     const t = document.createElement('textarea');
     t.value = text; t.style.position = 'fixed'; t.style.opacity = '0';
-    document.body.append(t); t.select(); document.execCommand('copy'); t.remove();
+    document.body.append(t); t.select();
+    try {
+      if(!document.execCommand('copy'))throw Error('clipboard blocked');
+    } catch {
+      toast(tr('Clipboard unavailable','تعذّر النسخ'));return;
+    } finally {t.remove();}
   }
   flashDone(button, note);
 }

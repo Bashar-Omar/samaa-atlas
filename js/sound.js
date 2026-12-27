@@ -50,9 +50,10 @@ function sound(kind){
 async function setAudio(on){
   if(on)await ensureAudio();
   muted=!on;
-  if(bus)bus.gain.setTargetAtTime(on?.82:0,audio.currentTime,.025);
+  if(bus)bus.gain.setTargetAtTime(on ? .82 : 0,audio.currentTime,.025);
   byId('ambient').setAttribute('aria-pressed',String(on));
   byId('with-audio').checked=on;
+  showVideoType();
   updateAudio();
 }
 byId('ambient').onclick=()=>setAudio(muted).catch(()=>toast(tr('Audio unavailable','الصوت غير متاح')));
