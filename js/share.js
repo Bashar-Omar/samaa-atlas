@@ -8,7 +8,7 @@ const FORMATS = {
 };
 let format = 'poster';
 function setFormat(name) {
-  format = FORMATS[name] ? name : 'poster';
+  format = Object.hasOwn(FORMATS,name) ? name : 'poster';
   nodes.poster.dataset.format = format;
   document.querySelectorAll('#formats button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.format === format)));
   const [w, h] = FORMATS[format].size;
@@ -20,7 +20,7 @@ function setFormat(name) {
 for (const [name, f] of Object.entries(FORMATS)) {
   const b = document.createElement('button'), [w, h] = f.size, k = 18 / Math.max(w, h);
   b.type = 'button'; b.className = 'opt'; b.dataset.format = name;
-  b.innerHTML = '<span class="check">✓</span><span class="glyph"><i style="width:' + Math.round(w * k * .8) + 'px;height:' + Math.round(h * k * .8) + 'px"></i></span>' + f.label + '<span class="meta">' + f.ratio + '</span>';
+  b.innerHTML = '<span class="check">✓</span><span class="glyph"><i style="width:' + Math.round(w * k * .8) + 'px;height:' + Math.round(h * k * .8) + 'px"></i></span>' + tr(f.label, {poster:'ملصق',square:'مربع',story:'ستوري',banner:'أفقي'}[name]) + '<span class="meta">' + f.ratio + '</span>';
   b.addEventListener('click', () => { setFormat(name); closeSheets(); });
   document.getElementById('formats').append(b);
 }
@@ -110,7 +110,7 @@ function paintText(ctx, root, pr) {
   }
 }
 function fileName(ext) {
-  const city = (WX.place ? WX.place.name : 'city').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const city = (WX.place ? WX.place.name : 'city').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9ء-ي]+/g, '-').replace(/^-|-$/g, '');
   const d = new Date();
   return 'samaa-atlas-' + city + '-' + format + '-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.' + ext;
 }
@@ -123,7 +123,7 @@ function save(blob, name) {
 function flashDone(button, text) {
   const span = button.querySelector('span'), before = span.textContent;
   button.classList.add('done'); span.textContent = text;
-  document.getElementById('announce').textContent = text;
+  toast(text);
   setTimeout(() => { button.classList.remove('done'); span.textContent = before; }, 1800);
 }
 // wallpaper mode: pick the layout closest to the screen's shape, then stretch it to the exact shape
@@ -144,37 +144,78 @@ document.getElementById('get-png').addEventListener('click', async e => {
   const button = e.currentTarget, out = exportCanvas();
   await document.fonts.ready;
   paintPoster(out.getContext('2d'), out.width);
-  out.toBlob(blob => { save(blob, fileName('png')); flashDone(button, 'Saved'); }, 'image/png');
+  out.toBlob(blob => { if(!blob)return toast(tr('Image failed','تعذّر حفظ الصورة')); save(blob, fileName('png')); flashDone(button, tr('Saved','تم الحفظ')); }, 'image/png');
 });
-// a video: the same painter runs every frame for six seconds while the page keeps animating
-const VIDEO_TYPES = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
-const videoType = window.MediaRecorder ? VIDEO_TYPES.find(t => MediaRecorder.isTypeSupported(t)) : null;
-const videoButton = document.getElementById('get-video');
-document.getElementById('video-type').textContent = videoType ? '6 s' : 'Unavailable';
-if (!videoType) videoButton.disabled = true;
-let recording = null;
-videoButton.addEventListener('click', async () => {
-  if (recording || !videoType) return;
-  const out = exportCanvas(), ctx = out.getContext('2d'), span = videoButton.querySelector('span'), before = span.textContent;
-  await document.fonts.ready;
-  paintPoster(ctx, out.width);
-  const stream = out.captureStream(30), rec = new MediaRecorder(stream, { mimeType: videoType, videoBitsPerSecond: 12e6 }), chunks = [];
-  rec.ondataavailable = ev => ev.data.size && chunks.push(ev.data);
-  rec.onstop = () => {
-    recording = null; videoButton.disabled = false; span.textContent = before;
-    save(new Blob(chunks, { type: videoType.split(';')[0] }), fileName(videoType.startsWith('video/mp4') ? 'mp4' : 'webm'));
-    flashDone(videoButton, 'Saved');
-  };
-  recording = { ctx, w: out.width, ends: performance.now() + 6000 };
-  videoButton.disabled = true;
-  rec.start();
-  const tick = () => {
-    const left = Math.ceil((recording.ends - performance.now()) / 1000);
-    if (left <= 0) { rec.stop(); return; }
-    span.textContent = left + ' s';
-    setTimeout(tick, 250);
-  };
-  tick();
+// The audio track is a separate destination on the ambient bus. No mic permission is needed.
+const videoButton=byId('get-video');
+const formatsForVideo=withSound=>[
+  withSound?'video/mp4;codecs=avc1.42002a,mp4a.40.2':'video/mp4;codecs=avc1.42002a',
+  'video/mp4',withSound?'video/webm;codecs=vp9,opus':'video/webm;codecs=vp9','video/webm'
+].filter(type=>window.MediaRecorder?.isTypeSupported(type));
+let recording=null;
+if(!canvas.captureStream || !formatsForVideo(false).length)videoButton.disabled=true;
+function showVideoType(){
+  const type=formatsForVideo(byId('with-audio').checked)[0];
+  byId('video-type').textContent=videoButton.disabled||!type?tr('Unavailable','غير متاح'):type.startsWith('video/mp4')?'MP4':'WebM';
+}
+showVideoType();
+byId('with-audio').onchange=showVideoType;
+videoButton.addEventListener('click',async()=>{
+  if(videoButton.disabled)return;
+  const soundOn=byId('with-audio').checked, restoreMute=muted;
+  const seconds=Number(byId('length').value), out=exportCanvas(),ctx=out.getContext('2d');
+  const chunks=[];
+  let stream,tap,rec,interval;
+  videoButton.disabled=true;
+  const controls=document.querySelectorAll('#dock,#mast,.sheet,#c');
+  controls.forEach(el=>el.inert=true);
+  try{
+    if(soundOn)await setAudio(true);
+    await document.fonts.ready;
+    stream=out.captureStream(30);
+    if(soundOn){
+      tap=audio.createMediaStreamDestination();
+      bus.connect(tap);
+      stream.addTrack(tap.stream.getAudioTracks()[0]);
+    }
+    for(const mimeType of formatsForVideo(soundOn)){
+      try{
+        rec=new MediaRecorder(stream,{mimeType,videoBitsPerSecond:10e6});
+        rec.start();break;
+      }catch{rec=null;}
+    }
+    if(!rec)throw Error('No supported encoder');
+    recording={ctx,w:out.width};
+    const ends=performance.now()+seconds*1000;
+    await new Promise((resolve,reject)=>{
+      rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+      rec.onstop=resolve;
+      rec.onerror=reject;
+      paintPoster(ctx,out.width);
+      const tick=()=>{
+        const left=Math.ceil((ends-performance.now())/1000);
+        if(left<=0){
+          clearInterval(interval);
+          if(rec.state!=='inactive')rec.stop();
+        }else toast(tr('Recording · ','تسجيل · ')+left);
+      };
+      interval=setInterval(tick,300);tick();
+    });
+    if(!chunks.length)throw Error('Empty recording');
+    const type=chunks[0].type.split(';')[0]||rec.mimeType.split(';')[0];
+    save(new Blob(chunks,{type}),fileName(type==='video/mp4'?'mp4':'webm'));
+    toast(tr('Video saved','تم حفظ الفيديو'));
+  }catch{
+    toast(tr('Recording failed. Try another browser.','تعذّر التسجيل. جرّب متصفحًا آخر.'));
+  }finally{
+    clearInterval(interval);recording=null;
+    if(rec?.state==='recording')rec.stop();
+    if(tap)bus.disconnect(tap);
+    stream?.getTracks().forEach(track=>track.stop());
+    if(soundOn&&restoreMute){await setAudio(false);byId('with-audio').checked=true;}
+    controls.forEach(el=>el.inert=false);
+    videoButton.disabled=false;showVideoType();
+  }
 });
 // links: a quick city by name, any other place by its coordinates
 function placeQuery(params) {
@@ -193,38 +234,35 @@ async function copy(text, button, note) {
   }
   flashDone(button, note);
 }
-document.getElementById('get-embed').addEventListener('click', e => {
-  const q = new URLSearchParams();
+function sceneParams(){
+  const q=new URLSearchParams();
   placeQuery(q);
-  q.set('format', format); q.set('embed', '1');
-  const [w, h] = FORMATS[format].size, name = WX.place ? WX.place.name : 'city';
-  const code = '<iframe src="' + pageUrl() + '?' + q + '" title="Samaa Atlas: ' + name.replace(/"/g, '') + '" loading="lazy" style="width:100%;max-width:' + (w > h ? 960 : 540) + 'px;aspect-ratio:' + w + '/' + h + ';border:0"></iframe>';
-  copy(code, e.currentTarget, 'Copied');
-});
-const TIME_NAMES = Object.fromEntries(Object.entries(LAB_TIMES).filter(([, v]) => v).map(([k, v]) => [v, k]));
-document.getElementById('get-link').addEventListener('click', e => {
-  const q = new URLSearchParams();
-  placeQuery(q);
-  if (format !== 'poster') q.set('format', format);
-  if (WX.lab) q.set('w', WX.lab);
-  if (WX.labTime) q.set('t', TIME_NAMES[WX.labTime]);
-  copy(pageUrl() + '?' + q, e.currentTarget, 'Copied');
-});
-
-// the dock: one sheet open at a time; a click outside or Escape closes it
-function closeSheets() {
-  document.querySelectorAll('.sheet').forEach(s => { s.hidden = true; });
-  document.querySelectorAll('#dock [data-sheet]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+  q.set('lang',tr('en','ar'));
+  q.set('font',document.body.dataset.font);
+  q.set('detail',nodes.poster.classList.contains('minimal')?'minimal':'full');
+  if(builder.enabled)q.set('map',builder.map);
+  return q;
 }
-document.querySelectorAll('#dock [data-sheet]').forEach(button => button.addEventListener('click', () => {
-  const sheet = document.getElementById('sheet-' + button.dataset.sheet), open = sheet.hidden;
-  closeSheets();
-  if (!open) return;
-  sheet.hidden = false;
-  button.setAttribute('aria-expanded', 'true');
-  // the sheet opens above its own button, kept inside the dock
-  if (button.dataset.sheet !== 'share' && innerWidth > 600) sheet.style.left = Math.max(0, Math.min(button.offsetLeft, button.parentElement.clientWidth - sheet.offsetWidth)) + 'px';
-  if (button.dataset.sheet === 'city') nodes.q.focus();
-}));
-addEventListener('pointerdown', e => { if (!e.target.closest('#dock')) closeSheets(); });
-addEventListener('keydown', e => { if (e.key === 'Escape') closeSheets(); });
+function sceneURL(){
+  const q=sceneParams();
+  q.set('format',format);
+  if(WX.lab)q.set('w',WX.lab);
+  if(WX.labTime)q.set('t',Object.keys(LAB_TIMES).find(key=>LAB_TIMES[key]===WX.labTime));
+  if(timeline.stamp)q.set('at',timeline.stamp);
+  return pageUrl()+'?'+q;
+}
+function wallURL(){
+  const q=sceneParams();
+  q.set('wallpaper','1');
+  return pageUrl()+'?'+q;
+}
+const copied=tr('Copied','تم النسخ');
+byId('wall-link').onclick=e=>copy(wallURL(),e.currentTarget,copied);
+byId('get-link').onclick=e=>copy(sceneURL(),e.currentTarget,copied);
+byId('get-embed').onclick=e=>{
+  const q=sceneParams();
+  q.set('format',format);q.set('embed','1');
+  const [w,h]=FORMATS[format].size;
+  const code='<iframe src="'+pageUrl()+'?'+q+'" title="Samaa Atlas" loading="lazy" style="width:100%;max-width:'+(w>h?960:540)+'px;aspect-ratio:'+w+'/'+h+';border:0"></iframe>';
+  copy(code,e.currentTarget,copied);
+};
