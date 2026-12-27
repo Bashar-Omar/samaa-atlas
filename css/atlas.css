@@ -147,3 +147,33 @@ body.embed #poster{filter:none}
 #poster #bigname{line-height:1}
 #poster #readout,#poster #grid,.bar{text-shadow:0 1px 3px #15284555}
 #length option{color:#fff;background:#182739}
+/* Numeric runs stay left-to-right while their blocks follow the reading order. */
+[dir=rtl] #clock,[dir=rtl] #sun{text-align:right}
+#png-size,#formats .meta{direction:ltr}
+#poster .bar.bottom>:last-child{text-align:end}
+#poster .bar.bottom{grid-template-columns:1fr 1.35fr .95fr .7fr}
+#poster #grid dt{font-size:calc(1.86 * var(--u))}
+[dir=rtl] #poster #grid dt{font-size:calc(2.1 * var(--u));letter-spacing:0}
+#poster #grid dd{font-variant-numeric:tabular-nums}
+body.wallpaper #poster[data-format=banner]{--u:min(.56cqw,1vh)}
+body.wallpaper #poster[data-format=banner] :is(#sky,#c){width:min(62%,117vh);top:50%;transform:translateY(-50%);left:auto;right:0}
+#poster[data-format=banner] .bar.bottom{right:55%}
+#poster[data-format=banner] .bar.bottom>:last-child{grid-column:auto}
+#poster[data-format=banner] #names{top:calc(33 * var(--u))}
+[dir=rtl] #poster[data-format=banner] #names{justify-content:flex-start}
+#poster[data-format=banner].minimal #readout{bottom:calc(12 * var(--u))}
+#poster[data-format=story].minimal #readout{bottom:calc(21 * var(--u))}
+#poster[data-format=story] .bar.top{top:calc(10 * var(--u))}
+#poster[data-format=story] #big{top:calc(18 * var(--u))}
+#poster[data-format=story] .bar.bottom{bottom:calc(9 * var(--u))}
+#poster[data-format=story] #grid{bottom:calc(15 * var(--u))}
+#poster[data-format=story] #readout{bottom:calc(27 * var(--u))}
+@media(max-width:520px){
+ #poster .bar{font-size:calc(2.25 * var(--u));letter-spacing:0}
+ #poster #grid dt{font-size:calc(2.2 * var(--u))}
+ #poster #grid dd{font-size:calc(2.8 * var(--u))}
+ #poster #cond{font-size:calc(3.6 * var(--u))}
+ #poster #names{font-size:calc(2.6 * var(--u))}
+ #days{grid-template-columns:repeat(7,minmax(0,1fr))}
+ #days small{font-size:clamp(8px,2.35vw,10px)}
+}
