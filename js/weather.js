@@ -84,3 +84,81 @@ function ease1(dt) {
   for (const key in T) V[key] = key === 'windX' || key === 'windY' ? T[key] : lerp(V[key], T[key], k);
 }
 
+/* ---------- fetching ---------- */
+const nodes = Object.fromEntries(['poster', 'big', 'bigname', 'region', 'native', 'coords', 'date', 'temp', 'clock', 'cond', 'wind', 'arrow', 'clouds', 'humid', 'sun', 'feels', 'tempF', 'q', 'results', 'search', 'status', 'quick', 'sound', 'c'].map(id => [id, document.getElementById(id)]));
+const COMPASS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+function setStatus(text) { nodes.status.textContent = text || ''; }
+function remember(place) { try { localStorage.setItem('samaa-atlas:place', JSON.stringify(place)); } catch { /* remembering the city is a convenience */ } }
+function recall() { try { return JSON.parse(localStorage.getItem('samaa-atlas:place')); } catch { return null; } }
+// the city name spans the poster edge to edge, whatever its length
+function fitBig() {
+  const span = nodes.bigname, room = nodes.big.clientWidth;
+  if (!room) return;
+  span.style.fontSize = '100px';
+  document.getElementById('dock').style.width = nodes.poster.offsetWidth + 'px';
+  const size = Math.min(99 * room / span.offsetWidth, nodes.poster.clientWidth * .32);
+  span.style.fontSize = size + 'px';
+}
+let retryTimer = 0, retries = 0;
+async function loadPlace(place) {
+  WX.place = place;
+  selectStation(place);
+  nodes.bigname.textContent = place.name;
+  nodes.region.textContent = [place.admin1, place.country].filter((v, k, a) => v && a.indexOf(v) === k).join(', ');
+  nodes.native.textContent = NATIVE[cityFor(place)] || '';
+  nodes.coords.textContent = Math.abs(place.latitude).toFixed(2) + '°' + (place.latitude >= 0 ? 'N' : 'S') + '  ' + Math.abs(place.longitude).toFixed(2) + '°' + (place.longitude >= 0 ? 'E' : 'W');
+  fitBig();
+  syncLab();
+  document.getElementById('dock-city').textContent = place.name;
+  [...nodes.quick.children].forEach(b => b.setAttribute('aria-pressed', String(b.textContent === place.name)));
+  clearTimeout(retryTimer);
+  if (!WX.data || WX.dataFor !== place) { WX.data = null; renderReadout(); }
+  setStatus('Loading…');
+  const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + place.latitude + '&longitude=' + place.longitude +
+    '&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,snow_depth' +
+    '&daily=sunrise,sunset&timezone=auto&forecast_days=1&wind_speed_unit=ms';
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(res.status);
+    const data = await res.json();
+    if (WX.place !== place) return;
+    WX.data = data;
+    WX.dataFor = place;
+    WX.fetchedAt = Date.now();
+    retries = 0;
+    remember(place);
+    setStatus('');
+    setTargets();
+    renderReadout();
+  } catch {
+    if (WX.place !== place) return;
+    setStatus('Offline · retrying');
+    retryTimer = setTimeout(() => loadPlace(place), Math.min(60, 5 * 2 ** retries++) * 1000);
+  }
+}
+let arrowAngle = 180;
+function renderReadout() {
+  const cur = WX.data && WX.data.current, lab = WX.lab && LAB[WX.lab];
+  const code = lab ? lab.code : cur ? cur.weather_code : 1, [label] = CODES[code] || CODES[1];
+  const temp = lab && lab.temp != null ? lab.temp : cur ? cur.temperature_2m : null;
+  const wind = lab && lab.wind != null ? lab.wind : cur ? cur.wind_speed_10m : null;
+  const dir = lab ? 250 : cur ? cur.wind_direction_10m : 0;
+  const m = clockMinutes(), now = localNow();
+  nodes.temp.textContent = temp == null ? '—' : Math.round(temp);
+  nodes.tempF.textContent = temp == null ? '' : Math.round(temp * 9 / 5 + 32) + ' °F';
+  // until the city's own reading arrives there is no honest local time, sky or sun to show
+  nodes.clock.textContent = WX.labTime ? String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0') : cur ? now.text : '--:--';
+  nodes.cond.textContent = cur || lab ? label + (lab || WX.labTime ? ' · preview' : '') : '—';
+  const name = WX.place ? WX.place.name : 'the city';
+  nodes.wind.textContent = wind == null ? '—' : COMPASS[Math.round(dir / 45) % 8] + ' ' + Math.round(wind) + ' m/s';
+  arrowAngle = dir + 180;
+  nodes.arrow.style.transform = 'rotate(' + arrowAngle + 'deg)'; // the arrow points where the wind blows to
+  nodes.clouds.textContent = lab ? Math.round(T.cloud * 100) + '%' : cur ? cur.cloud_cover + '%' : '—';
+  nodes.humid.textContent = cur ? cur.relative_humidity_2m + '%' : '—';
+  const { rise, set } = sunTimes(), hm = v => String(Math.floor(v / 60)).padStart(2, '0') + ':' + String(Math.round(v % 60)).padStart(2, '0');
+  nodes.sun.textContent = WX.data ? hm(rise) + '–' + hm(set) : '—';
+  nodes.feels.textContent = cur && !lab ? 'Feels like ' + Math.round(cur.apparent_temperature) + '°' : '';
+  nodes.date.textContent = now.date;
+  nodes.c.setAttribute('aria-label', name + ': ' + label + (temp == null ? '' : ', ' + Math.round(temp) + ' °C'));
+}
+
