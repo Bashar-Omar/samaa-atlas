@@ -1,36 +1,103 @@
+<p align="center">
+  <a href="https://samaa-atlas.vercel.app/?city=Cairo"><img src="media/cairo.gif" width="848" alt="Cairo Tower and the Nile through a full day in Samaa Atlas"></a>
+</p>
+
+<p align="center">
+  <a href="https://samaa-atlas.vercel.app/?lang=en"><strong>Open the atlas ↗</strong></a>　·　
+  <a href="https://samaa-atlas.vercel.app/?lang=ar"><strong>افتح الأطلس بالعربي</strong></a>　·　
+  <a href="#terminal">Terminal</a>　·　
+  <a href="CONTRIBUTING.md">Draw a city</a>
+</p>
+
 # Samaa Atlas
 
-A bilingual weather studio with animated isometric scenes, a seven-day forecast and a small city builder. [Open the studio](https://samaa-atlas.vercel.app/) or [preview Aleppo at dusk in Arabic](https://samaa-atlas.vercel.app/?city=Aleppo&t=dusk&lang=ar).
+Watch the light move across the Nile, go back to sunrise in Aleppo or see rain arrive in Tokyo. Samaa turns local time and weather into a small animated city you can explore, edit and share.
 
-## Run locally
+**22 illustrated cities**　•　**7 days of hourly forecasts**　•　**English & العربية**　•　**Browser + terminal**
 
-Run `node serve.mjs` on Node 18+ and open [localhost](http://127.0.0.1:5302/). The app uses plain browser scripts without a build step. The local static server has no city headers and defaults to Cairo. Vercel provides the optional serverless location route.
+The cover compresses a day in Cairo into eight seconds. Select it to see current conditions.
 
-## Studio
+## Pick a view
 
-- Choose from 22 illustrated cities or search worldwide. Places outside illustrated areas use a shared scene. A city in the URL takes priority over a remembered selection. On first use the app requests a network-based city estimate without GPS. Coordinates go to the weather service. Sharing a scene or wallpaper includes the selected city or its coordinates.
-- Choose a day and slide the local hour. The live button restores current weather. Preview produces simulated conditions. Forecast links fall back to live weather when their timestamp leaves the seven-day window.
-- Tap a lit facade or water. Choose a tool and a lot in the builder. Edits are saved in this browser. Copy a scene link to include the 20-tile design.
-- Pick a typeface, detail level and aspect ratio. The story preset is 1080 × 1920. Save a PNG or a 6, 10 or 15 second video. Keep the tab visible while recording. MP4 and WebM availability depends on browser codecs. Optional ambient audio comes from Web Audio without microphone access.
-- The desktop menu offers installation when supported. Paste its wallpaper URL into a web wallpaper host such as Lively on Windows. The PWA itself cannot change the operating system wallpaper.
+| [Cairo · القاهرة](https://samaa-atlas.vercel.app/?city=Cairo&lang=ar) | [Aleppo · حلب](https://samaa-atlas.vercel.app/?city=Aleppo&t=dusk&lang=ar) | [Makkah · مكة](https://samaa-atlas.vercel.app/?city=Makkah&lang=ar) | [Paris](https://samaa-atlas.vercel.app/?city=Paris) |
+| --- | --- | --- | --- |
+| Watch the Nile | Visit at dusk | Open in Arabic | Explore the forecast |
 
-## Development
+- **Egypt** — Cairo, Alexandria, Giza, Luxor, Aswan and Port Said.
+- **West Asia** — Aleppo, Damascus, Beirut, Jerusalem, Baghdad, Riyadh, Makkah and Dubai.
+- **Europe** — Mostar, London, Reykjavík and Paris.
+- **Beyond** — New York, Tokyo, Singapore and Sydney.
 
-- Register new landscapes in `js/cities/` before baking. The engine populates the atlas from those registrations.
-- `js/forecast.js` owns live and hourly data. `js/weather.js` maps readings to targets. `js/environment.js` handles the page palette and scene interaction.
-- `js/builder.js` validates shared maps. `js/sound.js` mixes ambient effects. `js/share.js` paints the export without controls.
-- `sw.js` caches the public shell. Weather, location and search require network access. Verify on a fresh profile and with a saved city before releasing.
+Search works worldwide. Nearby locations can share an illustration. More distant places use a common scene with their own weather.
 
-Weather and search data from [Open-Meteo](https://open-meteo.com/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Keep provider credit on exports. Review licensing and service terms before commercial distribution.
+## Inside the studio
 
-Run the location and forecast regression tests with `node --test tools/atlas.test.mjs`.
-
-## Framing, language and discovery
-
-The Style slider saves a preferred scale per illustration. The rendered silhouette determines the upper limit for each format. A shared scene, embed or wallpaper has an explicit zoom value. The city picker keeps suggestions for the detected country while browsing featured landmarks. If country data is unavailable, it uses the selected country when known. Suggestions come from a curated list. Search is global.
-
-Arabic typography uses completed word artwork set in thmanyah Serif Display and Sans, with selectable text underneath. For new labels, run `node tools/lettering.cjs "/path/to/thmanyah typeface"` with Sharp installed outside the production app. Obtain fonts from [thmanyah](https://font.thmanyah.com/) and keep the source files outside this project. Free-form Arabic uses the locally installed font or system fallback.
+| Tool | Try it |
+| --- | --- |
+| Forecast | Pick a day and scrub through its local hours. Select Live to return to the present. Preview controls simulate weather separately. |
+| Sound | Turn on ambient effects, then change conditions. The browser synthesizes the sound without a microphone. |
+| City builder | Place buildings and trees on 20 lots. Your layout stays in this browser until you share its link. |
+| Style | Set a zoom per skyline, choose a typeface and switch between portrait and landscape formats. |
+| Stories | Export a PNG or record 6, 10 or 15 seconds. The story preset is 1080 × 1920. Keep the tab visible. Available video formats depend on your browser. |
+| Wallpaper | Install the PWA where supported or copy the wallpaper URL into a web wallpaper host such as Lively on Windows. |
 
 ## Terminal
 
-Run `curl.exe -sS "https://samaa-atlas.vercel.app/api/sky?city=cairo"` in Windows CMD or use `curl` on macOS and Linux. The Terminal panel creates a command for the selected city. It prints a live snapshot and the next four forecast intervals. The endpoint accepts only illustrated city IDs or a validated coordinate pair after the ID. No application code is executed in the terminal. The artwork in `data/terminal.json` is sampled from the scene renderings. Site preview filters and custom buildings do not change terminal weather.
+[![An animated night in Jerusalem, reconstructed from the HD terminal frames with sample readings](media/terminal.gif)](https://samaa-atlas.vercel.app/?city=Jerusalem)
+
+*Jerusalem at night · HD terminal preview with sample readings*
+
+1. Open a city and select **Terminal** in the toolbar.
+2. Choose **CMD**, **PowerShell** or **macOS / Linux**. Choose **80 × 24** for compact windows or **120 × 36** for HD.
+3. Select **Copy live command** and paste it into a true-color terminal. On Windows, open CMD inside Windows Terminal. The CMD command launches Windows PowerShell. macOS and Linux use Python 3.
+4. Press **Ctrl+C** to exit. The browser can be closed once the command is running.
+
+Each block character holds two RGB pixels. The player fetches a scene, redraws changed cells every 150 ms and requests fresh weather about once a minute. It reads JSON and displays it locally. You can inspect the command before copying. Weather previews and builder edits stay in the studio.
+
+For a one-time text forecast, use `curl.exe` on Windows or `curl` on macOS and Linux.
+
+```sh
+curl -fsS "https://samaa-atlas.vercel.app/api/sky?city=cairo"
+```
+
+## Run locally
+
+Use Node.js 22 or 24. The app runs without a package install or build step.
+
+```sh
+git clone https://github.com/Bashar-Omar/samaa-atlas.git
+cd samaa-atlas
+node serve.mjs
+```
+
+Open [localhost on port 5302](http://127.0.0.1:5302/). The local server handles both API routes. Without hosting location headers the default is Cairo.
+
+```sh
+node --test tools/atlas.test.mjs tools/terminal.test.mjs
+```
+
+## How it works
+
+| Layer | Implementation |
+| --- | --- |
+| Scene | Vanilla JavaScript, Canvas 2D, typed pixel and depth buffers. City scripts register landmarks, surfaces, lights and motion before the scene is baked. |
+| Weather | The browser requests current conditions, hourly readings and daily sunrise and sunset. It checks for fresh data after ten minutes. Forecast hours use the selected city's time zone. |
+| Interface | HTML and CSS with right-to-left layout, dynamic glass panels, local preferences and a service worker for the app shell. |
+| Media | Web Audio, Canvas capture and MediaRecorder. The README loops are rendered offline from the scene and terminal code. |
+| Terminal | Node.js, precomputed compressed city layers, true-color ANSI and a small frame encoder in [lib/terminal.cjs](lib/terminal.cjs). |
+| Hosting | Static files on Vercel with [city detection](api/location.js) and [terminal weather](api/sky.js) functions. |
+
+### Data and privacy
+
+- [Open-Meteo forecasts](https://open-meteo.com/en/docs) and [geocoding](https://open-meteo.com/en/docs/geocoding-api) power the app. Weather readings are rounded and mapped to visual effects. Keep [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) attribution on exports. Review the [service terms](https://open-meteo.com/en/terms) before commercial use.
+- On first visit the app can estimate a city from Vercel's network location headers. It does not request GPS. A shared location or saved city can override the selection. Searches and weather requests use the network. Coordinates are sent to the weather provider.
+- Custom location links and terminal commands can contain rounded coordinates. Inspect them before sharing.
+- Arabic display lettering uses rendered thmanyah artwork. Free-form text uses a local font or system fallback. Font files stay outside the repository.
+
+## Add your city
+
+**Start with one landmark.** Give it a silhouette that still reads from across the room. The engine supplies changing light, weather and motion.
+
+Read the [city guide](CONTRIBUTING.md) and start from the [scene template](js/cities/_template.js). Include a daytime view, a night view and a short description of the landmark in your pull request.
+
+**عايز تضيف مدينتك؟** ابدأ بمعلم معروف، وجرّبه الصبح وبالليل. [دليل المساهمة](CONTRIBUTING.md) فيه خطوات الرسم والتسجيل والاختبار وإرسال التعديل.
