@@ -1,14 +1,17 @@
 'use strict';
-const customLight = new Int8Array(W*H);
+const customLight = new Int8Array(W*H), activeLight = new Uint8Array(W*H);
 let waterTap=null;
-function resetLights(){customLight.fill(0);waterTap=null;}
+function resetLights(){customLight.fill(0);activeLight.fill(0);waterTap=null;}
 function interact(x,y){
+  if(!WX.place)return;
   const i=y*W+x;
+  if(!noShadowPix[i] && !emit[i])return;
   if(kinds[i]===KIND_WATER && bakedZ[i]===groundZ[i]){
     waterTap={x,y,time:L.time};return;
   }
   let near=null,dist=34;
   for(let dy=-32;dy<=32;dy++)for(let dx=-32;dx<=32;dx++){
+    if(x+dx<0||x+dx>=W)continue;
     const j=i+dy*W+dx;
     if(!emit[j])continue;
     const d=Math.hypot(dx,dy);
@@ -18,8 +21,9 @@ function interact(x,y){
   if(near===null || (dist>12 && bakedZ[i]>groundZ[i]+.4)){
     toast(label);return;
   }
-  const light=customLight[near]===1?-1:1;
+  const light=(customLight[near]||activeLight[near])>0?-1:1;
   for(let dy=-13;dy<=13;dy++)for(let dx=-13;dx<=13;dx++){
+    if(near%W+dx<0||near%W+dx>=W)continue;
     const j=near+dy*W+dx;
     if(emit[j])customLight[j]=light;
   }

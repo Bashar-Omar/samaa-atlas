@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- the bake: the still scene, drawn once per city and season, with its shadows and light pools ---------- */
 function bake() {
+  resetLights();
   currentStyle = { ...GENERIC, ...(CITY_STYLES[look.city] || {}) };
   SC = currentStyle.layout || GENERIC_LAYOUT;
   setCamera(SC.scale || 11, 0, 0, SC.lift);

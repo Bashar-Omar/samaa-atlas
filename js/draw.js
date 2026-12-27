@@ -50,6 +50,7 @@ function gradeAll(sun) {
     if (e) {
       const sign = e >= SIGN_PINK && e <= SIGN_RED;
       const on = customLight[i] ? customLight[i] > 0 : e === LAMP_GLASS || e === PROP_WARM || e === NEON ? lamps > .5 : e === VENDING ? lamps > .25 : sign ? lamps > .4 : e === CAFE_WINDOW ? lamps * cafeOpen > .3 : night > .5 && hash(e, hour) < .62;
+      activeLight[i]=Number(on);
       if (on && e === VENDING) { pix[i] = rgb(r * .7 + 90, g * .7 + 90, b * .7 + 96); continue; }
       if (on && sign) { pix[i] = rgb(r * 1.15 + 34, g * 1.15 + 34, b * 1.15 + 34); continue; }
       if (on && e === NEON) { pix[i] = rgb(214, 136, 236); continue; }
