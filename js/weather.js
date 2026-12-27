@@ -162,3 +162,78 @@ function renderReadout() {
   nodes.c.setAttribute('aria-label', name + ': ' + label + (temp == null ? '' : ', ' + Math.round(temp) + ' °C'));
 }
 
+/* ---------- search ---------- */
+let searchTimer = 0, searchToken = 0, found = [], active = -1;
+function placeLabel(p) { return [p.admin1, p.country].filter((v, k, a) => v && a.indexOf(v) === k).join(', '); }
+function showResults(list) {
+  found = list; active = -1;
+  nodes.results.replaceChildren(...list.map((p, k) => {
+    const li = document.createElement('li'), b = document.createElement('button');
+    b.type = 'button'; b.setAttribute('role', 'option');
+    b.append(p.name + ' ');
+    const span = document.createElement('span'); span.textContent = placeLabel(p); b.append(span);
+    b.addEventListener('click', () => choose(k));
+    li.append(b);
+    return li;
+  }));
+}
+function choose(k) {
+  const p = found[k];
+  if (!p) return;
+  showResults([]);
+  nodes.q.value = '';
+  nodes.q.blur();
+  closeSheets();
+  WX.lab = null; WX.labTime = null; syncLab();
+  loadPlace({ name: p.name, admin1: p.admin1, country: p.country, latitude: p.latitude, longitude: p.longitude });
+}
+nodes.q.addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const text = nodes.q.value.trim();
+  if (text.length < 2) { showResults([]); return; }
+  searchTimer = setTimeout(async () => {
+    const token = ++searchToken;
+    try {
+      const res = await fetch('https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=' + encodeURIComponent(text));
+      const data = await res.json();
+      if (token === searchToken) showResults(data.results || []);
+    } catch { if (token === searchToken) showResults([]); }
+  }, 260);
+});
+nodes.q.addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (!found.length) return;
+    active = (active + (e.key === 'ArrowDown' ? 1 : -1) + found.length) % found.length;
+    [...nodes.results.querySelectorAll('button')].forEach((b, k) => b.classList.toggle('active', k === active));
+  }
+  if (e.key === 'Escape') showResults([]);
+});
+nodes.search.addEventListener('submit', e => { e.preventDefault(); choose(active < 0 ? 0 : active); });
+for (const p of QUICK) {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'chip'; b.textContent = p.name; b.setAttribute('aria-pressed', 'false');
+  b.addEventListener('click', () => { WX.lab = null; WX.labTime = null; syncLab(); loadPlace(p); closeSheets(); });
+  nodes.quick.append(b);
+}
+// the lab: preview any sky over the current city, for showing what the square can do
+function labRow(id, entries, key) {
+  const row = document.getElementById(id);
+  for (const [name, value] of entries) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = name; b.dataset.value = value == null ? '' : value;
+    b.addEventListener('click', () => { WX[key] = value; syncLab(); setTargets(); renderReadout(); });
+    row.append(b);
+  }
+}
+function syncLab() {
+  document.querySelectorAll('#lab-weather .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === (WX.lab || ''))));
+  document.querySelectorAll('#lab-time .chip').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.value === (WX.labTime || ''))));
+  const preview = WX.lab || WX.labTime, city = WX.place ? WX.place.name : 'the city';
+  const w = document.querySelector('#lab-weather .chip[aria-pressed="true"]'), t = document.querySelector('#lab-time .chip[aria-pressed="true"]');
+  document.getElementById('dock-sky').textContent = !preview ? 'Live' : [WX.lab && w ? w.textContent : '', WX.labTime && t ? t.textContent : ''].filter(Boolean).join(' · ');
+}
+// the public set of skies; the rest of LAB still works through the url
+labRow('lab-weather', [['Live', null], ['Clear', 'clear'], ['Heat', 'heat'], ['Cloudy', 'cloudy'], ['Fog', 'fog'], ['Rain', 'rain'], ['Storm', 'storm'], ['Snow', 'snow']], 'lab');
+labRow('lab-time', [['Now', null], ['Dawn', 'rise'], ['Noon', 'noon'], ['Dusk', 'set'], ['Night', 'night']], 'labTime');
+syncLab();
