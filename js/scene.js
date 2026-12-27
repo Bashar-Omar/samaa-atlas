@@ -62,3 +62,73 @@ function cityFor(place) {
   }
   return best;
 }
+function bedColor(bed, x, y, ix, iy, i) {
+  if (bed === 'sand') return level(rampOf([226, 200, 154]), 2.7 + Math.sin((x + y * .4) * 3.2 + noise(x, y) * 2) * .5, ix, iy);
+  if (bed === 'gravel') {
+    const raked = ((y * 3.2 + Math.sin(x * .6) * .4) % 1 + 1) % 1 < .3;
+    return level(rampOf([210, 208, 200]), 2.8 + (raked ? -.7 : 0) + (hash(ix, iy) - .5) * .6, ix, iy);
+  }
+  if (bed === 'lava') {
+    if (noise(x * .9, y * .9) > .56) { kinds[i] = KIND_GRASS; return level(rampOf([104, 128, 72]), 2.4 + noise(x * 3, y * 3), ix, iy); }
+    return level(rampOf([78, 70, 68]), 2 + hash(ix, iy) * 1.4, ix, iy);
+  }
+  if (bed === 'water') {
+    kinds[i] = KIND_WATER;
+    return level(rampOf([66, 118, 156]), 2.3 + noise(x * .8 + y * .3, y * 1.6) * 1.2, ix, iy);
+  }
+  return 0;
+}
+function plotLit(x, y, z, c, id) {
+  const p = project(x, y, z), ix = p.sx | 0, iy = p.sy | 0;
+  if (ix < 0 || iy < 0 || ix >= W || iy >= H || p.d <= zb[iy * W + ix]) return;
+  plot(x, y, z, c);
+  emit[iy * W + ix] = id;
+  emitZ[iy * W + ix] = p.d;
+}
+function onFace(face, a, z) { return face.axis === 'x' ? [face.at, a, z] : [a, face.at, z]; }
+// walls carry the city's material: brick courses, rubble stone, corrugated iron or plain plaster
+function wallTone(a, z, base, ix, iy) {
+  const s = sceneStyle(), ramp = rampOf(s.wallColor);
+  if (s.wall === 'brick') {
+    const row = Math.floor(z / .22), fa = a / .5 + (row % 2) * .5, col = Math.floor(fa);
+    if (z / .22 - row < .17 || fa - col < .09) return rampOf(s.mortar || [196, 188, 176])[clamp(Math.round(base), 0, 4)];
+    return level(ramp, base + (hash(col, row) - .5) * .9, ix, iy);
+  }
+  if (s.wall === 'stone') {
+    const row = Math.floor(z / .36), fa = a / (.55 + hash(row, 3) * .35) + hash(row, 1), col = Math.floor(fa);
+    const mortar = z / .36 - row < .11 || fa - col < .07;
+    return level(ramp, base - (mortar ? 1.2 : 0) + (hash(col, row) - .5) * 1.2, ix, iy);
+  }
+  if (s.wall === 'corrugated') {
+    const rib = ((a * 5) % 1 + 1) % 1;
+    return level(ramp, base + (rib < .3 ? .6 : rib < .45 ? -.7 : 0), ix, iy);
+  }
+  return level(ramp, base + (hash(a * 9 | 0, z * 9 | 0) > .93 ? -.6 : 0), ix, iy);
+}
+function faceWall(face, a0, a1, z0, zTop, base) {
+  for (let a = a0; a <= a1; a += st()) {
+    const top = typeof zTop === 'function' ? zTop(a) : zTop;
+    for (let z = z0; z <= top; z += st()) {
+      const [x, y] = onFace(face, a, z), p = project(x, y, z);
+      plot(x, y, z, wallTone(a, z, base, p.sx | 0, p.sy | 0));
+    }
+  }
+}
+// round things: shaded so the +y side reads like a box's front face and the +x side like its side face
+function cylinder(x, y, z0, z1, r, color, bands = 0) {
+  const ramp = rampOf(color);
+  for (let a = 0; a < 6.283; a += st() / r) for (let z = z0; z <= z1; z += st()) {
+    const X = x + Math.cos(a) * r, Y = y + Math.sin(a) * r, p = project(X, Y, z);
+    const band = bands && ((z - z0) / bands) % 1 < .14;
+    plot(X, Y, z, level(ramp, 2 + .7 * Math.sin(a) - .5 * Math.cos(a) - (band ? .8 : 0), p.sx | 0, p.sy | 0));
+  }
+}
+function disc(x, y, z, r, color, lvl = 3.3) {
+  const ramp = rampOf(color);
+  for (let a = 0; a < 6.283; a += st() / Math.max(r, .1)) for (let q = 0; q <= r; q += st()) {
+    const X = x + Math.cos(a) * q, Y = y + Math.sin(a) * q, p = project(X, Y, z);
+    plot(X, Y, z, level(ramp, lvl - (q > r - .06 ? .8 : 0), p.sx | 0, p.sy | 0));
+  }
+}
+function shadowColumn(x, y, z1, r) { for (let z = .3; z < z1; z += .4) castShadow(x, y, z, r, 1, .2); }
+
