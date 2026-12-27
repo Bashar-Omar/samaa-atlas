@@ -64,4 +64,5 @@ function bake() {
     const cx = (ix - cp.sx) / (3.2 * S), cy = (iy - cp.sy) / (2.2 * S * SIN);
     cafePool[i] = zb[i] > -1e8 ? Math.max(0, 1 - Math.hypot(cx, cy)) ** 1.4 : 0;
   }
+  framing.measure();
 }
